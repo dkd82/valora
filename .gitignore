@@ -1,0 +1,45 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Environments
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Tooling
+.ruff_cache/
+.mypy_cache/
+
+# Generated plots (JSON/CSV benchmark results are kept)
+benchmarks/results/*.png
+benchmarks/results_knn/*.png
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets / local data
+*.pem
+*.key
+*.p12
+*.jks
+*.db
+*.sqlite3
+*.log
