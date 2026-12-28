@@ -1,3 +1,24 @@
+"""Per-example valuation signals for valora.
+
+This module implements the cheap, model-agnostic signals that estimate how
+useful each example is for labelling, keeping or removing. All signals return
+one float per row and rely only on embeddings, a cheap proxy classifier and
+optional labels:
+
+- :func:`representativeness`: mean cosine similarity to the ``k`` nearest
+  neighbours. High value means the example sits in a dense, typical region.
+- :func:`difficulty`: proxy uncertainty or proxy error. High value means the
+  example is informative, hard or near a decision boundary. It can run in an
+  out-of-fold, full-label mode or in a seed-labeled active-learning mode.
+- :func:`label_noise`: fraction of nearest neighbours carrying a different
+  label. High value suggests a likely mislabeled example.
+- :func:`cosine_similarity`: cosine similarity helper used by the selection
+  and deduplication building blocks.
+
+The proxy classifiers can be configured with ``proxy="linear"`` (logistic
+regression pipeline) or ``proxy="knn"`` (distance-weighted k-NN).
+"""
+
 from __future__ import annotations
 
 import numpy as np
@@ -8,7 +29,17 @@ __all__ = ["representativeness", "difficulty", "label_noise", "cosine_similarity
 
 
 def cosine_similarity(X: np.ndarray, Y: np.ndarray | None = None) -> np.ndarray:
-    """Cosine similarity between rows of X and rows of Y (or X itself)."""
+    """Cosine similarity between rows of X and rows of Y (or X itself).
+
+    Arguments:
+        X: Array shaped ``(n, d)``.
+        Y: Optional array shaped ``(m, d)``. When omitted, ``X`` is compared
+            with itself.
+
+    Returns:
+        A float32 matrix shaped ``(n, m)`` where entry ``(i, j)`` is the cosine
+        similarity between ``X[i]`` and ``Y[j]``. Zero rows yield zeros.
+    """
     X = np.asarray(X, dtype=np.float32)
     Y = X if Y is None else np.asarray(Y, dtype=np.float32)
     Xn = X / np.clip(np.linalg.norm(X, axis=1, keepdims=True), 1e-12, None)
@@ -25,6 +56,16 @@ def representativeness(X: np.ndarray, k: int = 10) -> np.ndarray:
 
     High value = the sample sits in a dense region (typical of the data
     distribution). Low value = the sample is isolated / novel.
+
+    Arguments:
+        X: Embedding matrix shaped ``(n, d)``. Rows are expected to be L2
+            normalized for cosine-based neighbors, though the metric handles
+            arbitrary non-zero rows.
+        k: Number of neighbors to average. It is clipped to ``n - 1``.
+
+    Returns:
+        Array shaped ``(n,)`` with values in ``[-1, 1]``. A single-row input
+        returns ``[1.0]``.
     """
     X = np.asarray(X, dtype=np.float64)
     n = X.shape[0]
@@ -40,6 +81,14 @@ def label_noise(X: np.ndarray, labels: np.ndarray, k: int = 10) -> np.ndarray:
     """Fraction of the k nearest neighbors carrying a different label.
 
     High value = the example looks mislabeled (its neighborhood disagrees).
+
+    Arguments:
+        X: Embedding matrix shaped ``(n, d)``.
+        labels: Label array aligned with the rows of ``X``.
+        k: Number of neighbors to inspect. Clipped to ``n - 1``.
+
+    Returns:
+        Array shaped ``(n,)`` in ``[0, 1]``. A single-row input returns ``[0.0]``.
     """
     X = np.asarray(X, dtype=np.float64)
     labels = np.asarray(labels)
@@ -99,15 +148,37 @@ def difficulty(
 ) -> np.ndarray:
     """Proxy difficulty of each example, computed without training the target model.
 
-    - If ``seed_idx`` is given, a proxy classifier (``"knn"`` or ``"linear"``) is
-      fit on the seed labels; every example gets a predictive-uncertainty
-      difficulty, and rows selected by ``label_mask`` (default: all rows) get the
-      proxy error on their own label. This supports the active-learning setting
-      where only the seed is labeled.
-    - Otherwise, an out-of-fold proxy on the labels yields ``1 - p(true label)``.
+    Two modes are supported:
 
-    High value = the model is unsure / gets it wrong, i.e. the example is
+    - **Active learning (``seed_idx`` given)**: a proxy classifier
+      (``"knn"`` or ``"linear"``) is fit on the seed labels. Every example gets
+      its predictive uncertainty (``1 - max class probability``), and rows
+      selected by ``label_mask`` (default: all rows) get the proxy error on
+      their own label.
+    - **Curation (no ``seed_idx``)**: an out-of-fold proxy on the full labels
+      yields ``1 - p(true label)``.
+
+    High value = the model is unsure or gets it wrong, i.e. the example is
     informative.
+
+    Arguments:
+        X: Embedding matrix shaped ``(n, d)``.
+        labels: Label array aligned with ``X``. Required when ``seed_idx`` is
+            provided or when using the out-of-fold mode.
+        seed_idx: Indices of labeled seed examples for active learning.
+        k: Neighbor count used by the k-NN proxy.
+        n_folds: Maximum number of cross-validation folds in curation mode.
+            It is reduced when the smallest class has fewer examples.
+        label_mask: Optional boolean mask selecting rows that receive their
+            proxy error in seed mode.
+        proxy: Proxy classifier family, ``"knn"`` or ``"linear"``.
+
+    Returns:
+        Array shaped ``(n,)`` with values in ``[0, 1]``.
+
+    Raises:
+        ValueError: If neither labels nor ``seed_idx`` is provided, if
+            ``seed_idx`` is given without labels, or if ``proxy`` is unknown.
     """
     X = np.asarray(X, dtype=np.float64)
     n = X.shape[0]

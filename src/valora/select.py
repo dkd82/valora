@@ -1,3 +1,26 @@
+"""Budget-constrained example selection for valora.
+
+Given a per-example value score and an embedding matrix, :func:`select`
+chooses a batch of examples to label. Three strategies are available:
+
+- ``"facility_location"`` (default): greedy maximization of a monotone
+  submodular objective that trades off example value against facility-location
+  coverage of the embedding space. The batch is informative and diverse instead
+  of a pile of near-duplicates.
+- ``"value"``: greedy top-``budget`` by value score, without diversity.
+- ``"random"``: uniform random baseline for paired experiments.
+
+The greedy loop never materializes the full ``n x n`` similarity matrix when
+it would exceed the memory budget: it streams rows in chunks, keeping memory
+bounded on medium-scale pools. Candidate restrictions (for example the output
+of :func:`valora.dedupe`) and already selected examples are supported.
+
+Example:
+    >>> chosen = select(scores, X, budget=0.05, strategy="facility_location")
+    >>> len(chosen)
+    ...
+"""
+
 from __future__ import annotations
 
 import numpy as np
@@ -10,7 +33,21 @@ DEFAULT_MEMORY_ELEMS = 50_000_000  # ~200 MB in float32
 
 
 def resolve_budget(budget: int | float, n: int) -> int:
-    """Turn a fraction (0, 1] or an absolute count into a number of examples."""
+    """Turn a fraction (0, 1] or an absolute count into a number of examples.
+
+    Arguments:
+        budget: Fraction of ``n`` when passed as a float in ``[0, 1]``, or an
+            absolute non-negative integer count.
+        n: Number of available rows.
+
+    Returns:
+        Number of examples to select, rounded for fractions and capped at ``n``
+        for absolute counts.
+
+    Raises:
+        ValueError: If a fractional budget is outside ``[0, 1]`` or an integer
+            budget is negative.
+    """
     if isinstance(budget, float) and not isinstance(budget, bool):
         if not 0.0 <= budget <= 1.0:
             raise ValueError("fractional budget must be in [0, 1]")
@@ -43,17 +80,43 @@ def select(
 ) -> list[int]:
     """Choose ``budget`` examples to label, from value scores and embeddings.
 
-    Strategies
-    ----------
-    ``"facility_location"`` (default):
-        Greedy maximization of a monotone submodular objective that trades off
-        example value against coverage of the embedding space, so a batch is
-        both informative and diverse instead of a cluster of near-duplicates.
-    ``"value"``: greedy top-``budget`` by value score (no diversity).
-    ``"random"``: uniform random baseline.
+    Strategies:
+        ``"facility_location"`` (default):
+            Greedy maximization of a monotone submodular objective that trades
+            off example value against coverage of the embedding space, so a
+            batch is both informative and diverse instead of a cluster of
+            near-duplicates.
+        ``"value"``:
+            Greedy top-``budget`` by value score (no diversity).
+        ``"random"``:
+            Uniform random baseline.
 
     The greedy loop never materializes the full ``n x n`` similarity matrix; it
     streams rows in chunks, so memory stays bounded on medium-scale pools.
+
+    Arguments:
+        scores: Per-example value scores aligned with ``X``.
+        X: Embedding matrix shaped ``(n, d)``. Rows are L2-normalized
+            internally before computing cosine coverage.
+        budget: Fraction in ``[0, 1]`` or absolute count, resolved with
+            :func:`resolve_budget`.
+        strategy: One of ``"facility_location"``, ``"value"`` or ``"random"``.
+        value_weight: Weight of the value term in the facility-location
+            objective. Set to ``0`` for coverage-only selection.
+        coverage_weight: Weight of the facility-location coverage term.
+        candidates: Optional indices restricting which rows may be selected.
+        already_selected: Optional indices considered already covered, so new
+            picks add coverage relative to them.
+        memory_elems: Maximum number of elements for the dense similarity
+            matrix. Above this threshold rows are streamed in chunks.
+        random_state: Seed used by the ``"random"`` strategy.
+
+    Returns:
+        List of selected row indices.
+
+    Raises:
+        ValueError: If ``scores`` and ``X`` length differ, if no candidates are
+            available, or if ``strategy`` is unknown.
     """
     X = np.asarray(X, dtype=np.float64)
     n = X.shape[0]
@@ -137,5 +200,12 @@ def select(
 
 
 def similarity_matrix(X: np.ndarray) -> np.ndarray:
-    """Convenience wrapper (use only on small inputs)."""
+    """Convenience wrapper (use only on small inputs).
+
+    Arguments:
+        X: Embedding matrix shaped ``(n, d)``.
+
+    Returns:
+        Dense ``(n, n)`` cosine similarity matrix.
+    """
     return cosine_similarity(X, X)

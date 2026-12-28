@@ -1,8 +1,37 @@
-"""valora: data value for the LLM/agent era.
+"""valora: data value for the LLM and agent era.
 
 Embedding-based example valuation and active selection, without retraining the
-target model. One primitive (a per-example value score) composes into reusable
-building blocks across the data-centric lifecycle.
+target model. One primitive, a per-example value score in ``[0, 1]``, composes
+into reusable building blocks across the data-centric lifecycle.
+
+Modules:
+    embed:
+        Embedder interface, dependency-free :class:`HashingEmbedder` and
+        optional :class:`SentenceTransformerEmbedder`.
+    signals:
+        Valuation signals: ``representativeness``, ``difficulty`` and
+        ``label_noise``.
+    value:
+        :class:`ValueEstimator`, which normalizes and combines signals into a
+        single value score.
+    select:
+        Budgeted selection strategies (``facility_location``, ``value``,
+        ``random``) with memory-bounded streaming.
+    dedupe:
+        Value-aware semantic deduplication by cosine similarity threshold.
+    pipeline:
+        :class:`ValueSelectionPipeline`, a serializable end-to-end pipeline.
+
+Quickstart:
+    >>> from valora import HashingEmbedder, ValueEstimator, ValueSelectionPipeline
+    >>> pipeline = ValueSelectionPipeline(
+    ...     embedder=HashingEmbedder(dim=256),
+    ...     estimator=ValueEstimator(),
+    ...     budget=0.05,
+    ...     dedupe_threshold=0.98,
+    ... )
+    >>> result = pipeline.run(texts, labels=labels, seed_idx=seed_idx, label_coverage="seed_only")
+    >>> chosen = [texts[i] for i in result.selected]
 """
 
 from __future__ import annotations

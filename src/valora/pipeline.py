@@ -1,3 +1,28 @@
+"""Composable end-to-end valuation pipeline for valora.
+
+:class:`ValueSelectionPipeline` chains the building blocks of the library:
+
+1. embed samples with any :class:`valora.embed.Embedder`;
+2. estimate a per-example value score with :class:`valora.value.ValueEstimator`;
+3. optionally remove near-duplicates with :func:`valora.dedupe.dedupe`;
+4. select a budgeted, diverse batch with :func:`valora.select.select`.
+
+Everything upstream of the embedder is data-agnostic and everything downstream
+is model-agnostic: the target model is never trained to run the pipeline. The
+pipeline configuration can be serialized with :meth:`ValueSelectionPipeline.to_dict`
+and rebuilt with :meth:`ValueSelectionPipeline.from_dict`.
+
+Example:
+    >>> pipeline = ValueSelectionPipeline(
+    ...     embedder=HashingEmbedder(dim=128),
+    ...     estimator=ValueEstimator(),
+    ...     budget=0.05,
+    ...     dedupe_threshold=0.98,
+    ... )
+    >>> result = pipeline.run(texts, labels=labels, seed_idx=seed_idx, label_coverage="seed_only")
+    >>> chosen = [texts[i] for i in result.selected]
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -15,7 +40,17 @@ __all__ = ["ValueSelectionPipeline", "SelectionResult", "build_embedder"]
 
 @dataclass
 class SelectionResult:
-    """Outcome of a pipeline run. ``selected`` indexes the input samples."""
+    """Outcome of a pipeline run.
+
+    Attributes:
+        selected: Integer array of selected row indices in selection order.
+        scores: Per-example value scores aligned with the input samples.
+        signals: Raw signals computed during valuation, keyed by signal name.
+        deduped: Candidate indices returned by deduplication when enabled,
+            otherwise ``None``.
+        strategy: Selection strategy used for the run.
+        budget: Resolved number of examples requested for selection.
+    """
 
     selected: np.ndarray
     scores: np.ndarray
@@ -39,7 +74,19 @@ def _embedder_spec(embedder: Embedder) -> dict[str, Any]:
 
 
 def build_embedder(spec: dict[str, Any]) -> Embedder:
-    """Reconstruct an embedder from its serialized spec."""
+    """Reconstruct an embedder from its serialized spec.
+
+    Arguments:
+        spec: Dictionary with a ``"class"`` key equal to ``"HashingEmbedder"``
+            or ``"SentenceTransformerEmbedder"``, plus the constructor
+            parameters recorded by :meth:`ValueSelectionPipeline.to_dict`.
+
+    Returns:
+        A new :class:`Embedder` instance.
+
+    Raises:
+        ValueError: If the embedder class is not supported.
+    """
     cls = spec.get("class")
     if cls == "HashingEmbedder":
         return HashingEmbedder(
@@ -59,6 +106,18 @@ class ValueSelectionPipeline:
     Everything upstream of the embedder is data-agnostic and everything
     downstream is model-agnostic: the target model is never trained to run the
     pipeline, which is the "value without retraining" promise.
+
+    Parameters:
+        embedder: Any :class:`Embedder` implementation.
+        estimator: Value estimator combining signals into a score.
+        budget: Fraction in ``[0, 1]`` or absolute number of examples.
+        strategy: ``"facility_location"``, ``"value"`` or ``"random"``.
+        dedupe_threshold: Optional cosine similarity threshold for dedupe. If
+            omitted, all rows are candidates.
+        value_weight: Weight of the value term in facility-location selection.
+        coverage_weight: Weight of the coverage term in facility-location
+            selection.
+        random_state: Seed for random strategies and reproducible runs.
     """
 
     embedder: Embedder
@@ -77,6 +136,21 @@ class ValueSelectionPipeline:
         seed_idx: np.ndarray | None = None,
         label_coverage: str = "full",
     ) -> SelectionResult:
+        """Run the full pipeline on raw samples.
+
+        Arguments:
+            samples: Iterable of raw samples accepted by the embedder.
+            labels: Optional label array aligned with ``samples``.
+            seed_idx: Optional indices of labeled seed examples when using
+                ``label_coverage="seed_only"``.
+            label_coverage: ``"full"`` (labels known for every row) or
+                ``"seed_only"`` (only the seed is labeled).
+
+        Returns:
+            A :class:`SelectionResult` containing selected indices, scores,
+            computed signals, optional deduplicated candidates, strategy and
+            resolved budget.
+        """
         X = self.embedder.embed_normed(samples)
         scores = self.estimator.score(
             X, labels=labels, seed_idx=seed_idx, label_coverage=label_coverage
@@ -108,6 +182,13 @@ class ValueSelectionPipeline:
         )
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize the pipeline configuration to a JSON-compatible dictionary.
+
+        Returns:
+            Dictionary with the embedder spec, estimator settings and
+            selection hyper-parameters. It can be passed to
+            :meth:`ValueSelectionPipeline.from_dict`.
+        """
         return {
             "embedder": _embedder_spec(self.embedder),
             "estimator": {
@@ -129,6 +210,17 @@ class ValueSelectionPipeline:
     def from_dict(
         cls, config: dict[str, Any], embedder: Embedder | None = None
     ) -> ValueSelectionPipeline:
+        """Rebuild a pipeline from a serialized configuration.
+
+        Arguments:
+            config: Dictionary previously returned by :meth:`to_dict`.
+            embedder: Optional pre-built embedder. When omitted, the embedder
+                is rebuilt from ``config["embedder"]`` with
+                :func:`build_embedder`.
+
+        Returns:
+            A configured :class:`ValueSelectionPipeline`.
+        """
         estimator_cfg = dict(config.get("estimator", {}))
         estimator = ValueEstimator(
             weights=estimator_cfg.get("weights"),

@@ -31,6 +31,7 @@ dependencies = [
 [project.optional-dependencies]
 embed = ["sentence-transformers>=2.2", "torch>=2.0"]
 nlp = ["datasets>=2.14", "transformers>=4.38", "torch>=2.0"]
+docs = ["pdoc>=16.0"]
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
