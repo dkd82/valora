@@ -14,7 +14,7 @@ from .select import resolve_budget, select
 from .signals import difficulty, label_noise, representativeness
 from .value import DEFAULT_WEIGHTS, ValueEstimator
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     "Embedder",
