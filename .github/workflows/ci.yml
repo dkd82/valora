@@ -53,3 +53,8 @@ jobs:
           pip install build twine
           python -m build
           twine check dist/*
+
+      - name: Build API documentation
+        run: |
+          pip install -e ".[docs]"
+          pdoc -o /tmp/valora-docs valora valora.embed valora.signals valora.value valora.select valora.dedupe valora.pipeline

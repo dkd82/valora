@@ -1,3 +1,30 @@
+"""Per-example value estimation for valora.
+
+The :class:`ValueEstimator` combines the per-example signals from
+:mod:`valora.signals` into one comparable score in ``[0, 1]``. It answers a
+single question: how valuable is each example to label, keep or remove, using
+only embeddings, a cheap proxy and optional labels. No target model is trained.
+
+Signals are normalized (rank or min-max) and combined with configurable
+weights. Signals that cannot be computed in the selected label coverage mode
+are dropped and the remaining weights are renormalized automatically.
+
+Label coverage modes:
+
+- ``"full"``: labels are known for every row (dataset curation). Computes
+  representativeness, out-of-fold proxy difficulty and label noise.
+- ``"seed_only"``: only ``seed_idx`` rows are labeled (active learning).
+  Computes representativeness and seed-proxy difficulty; label noise is not
+  available.
+- Without labels and without a seed: only representativeness is computed.
+
+Example:
+    >>> est = ValueEstimator()
+    >>> scores = est.score(X, labels=y, seed_idx=seed_idx, label_coverage="seed_only")
+    >>> scores.shape
+    (n,)
+"""
+
 from __future__ import annotations
 
 import numpy as np
@@ -22,18 +49,16 @@ class ValueEstimator:
     only embeddings and a cheap proxy. No target model is trained here, which is
     what makes valora's valuation cheap enough to run before any fine-tuning.
 
-    Parameters
-    ----------
-    weights:
-        Relative weight of each signal. Signals that cannot be computed (e.g.
-        ``label_noise`` when no labels are available) are dropped and the
-        remaining weights are renormalized.
-    normalize:
-        ``"rank"`` (default, robust to outliers) or ``"minmax"``.
-    k:
-        Neighborhood size for the k-NN based signals.
-    n_folds:
-        Folds for the out-of-fold difficulty proxy.
+    Parameters:
+        weights: Relative weight of each signal. Signals that cannot be
+            computed (for example ``label_noise`` when no labels are available)
+            are dropped and the remaining weights are renormalized. Defaults to
+            ``DEFAULT_WEIGHTS``.
+        normalize: ``"rank"`` (default, robust to outliers) or ``"minmax"``.
+        k: Neighborhood size for the k-NN based signals.
+        n_folds: Folds for the out-of-fold difficulty proxy.
+        proxy: Proxy classifier family used by ``difficulty``, either
+            ``"linear"`` or ``"knn"``.
     """
 
     def __init__(
@@ -68,12 +93,25 @@ class ValueEstimator:
         seed_idx: np.ndarray | None = None,
         label_coverage: str = "full",
     ) -> dict[str, np.ndarray]:
-        """Compute the available signals.
+        """Compute the available raw signals for every row.
 
-        ``label_coverage="full"`` means labels are known for every row (data
-        curation); ``"seed_only"`` means only ``seed_idx`` rows are labeled
-        (active learning), so ``label_noise`` is unavailable and difficulty is
-        the proxy uncertainty outside the seed.
+        Arguments:
+            X: Embedding matrix shaped ``(n, d)``.
+            labels: Label array aligned with ``X``.
+            seed_idx: Indices of labeled seed examples for active learning.
+            label_coverage: ``"full"`` when labels are known for every row
+                (data curation), ``"seed_only"`` when only ``seed_idx`` rows are
+                labeled (active learning). In ``"seed_only"`` mode
+                ``label_noise`` is unavailable and difficulty is the proxy
+                uncertainty outside the seed.
+
+        Returns:
+            Dictionary mapping signal names (``representativeness``,
+            ``difficulty``, ``label_noise``) to arrays shaped ``(n,)``.
+
+        Raises:
+            ValueError: If ``label_coverage`` is invalid, or if
+                ``label_coverage="seed_only"`` is used without ``seed_idx``.
         """
         X = np.asarray(X, dtype=np.float64)
         if label_coverage not in {"full", "seed_only"}:
@@ -115,7 +153,24 @@ class ValueEstimator:
         seed_idx: np.ndarray | None = None,
         label_coverage: str = "full",
     ) -> np.ndarray:
-        """Return the value score in ``[0, 1]`` for every row of ``X``."""
+        """Return the value score in ``[0, 1]`` for every row of ``X``.
+
+        The last computed raw signals are stored in ``_last_signals`` for
+        inspection or downstream use.
+
+        Arguments:
+            X: Embedding matrix shaped ``(n, d)``.
+            labels: Label array aligned with ``X``.
+            seed_idx: Indices of labeled seed examples for active learning.
+            label_coverage: Label availability mode, ``"full"`` or
+                ``"seed_only"``.
+
+        Returns:
+            Array shaped ``(n,)`` with normalized values in ``[0, 1]``.
+
+        Raises:
+            ValueError: If no signal with a positive weight could be computed.
+        """
         raw = self.compute_signals(
             X, labels=labels, seed_idx=seed_idx, label_coverage=label_coverage
         )

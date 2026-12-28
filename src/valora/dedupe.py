@@ -1,3 +1,18 @@
+"""Semantic deduplication for valora.
+
+:func:`dedupe` removes near-duplicate examples from an embedding pool before
+selection. Two examples with cosine similarity greater than or equal to
+``threshold`` are considered duplicates. When value scores are provided, the
+highest-value example of each duplicate group is kept, so deduplication is
+value-aware instead of arbitrary.
+
+Example:
+    >>> X = HashingEmbedder().embed_normed(["cat sat", "cat sat", "dog ran"])
+    >>> keep = dedupe(X, threshold=0.99, scores=scores)
+    >>> len(keep)
+    2
+"""
+
 from __future__ import annotations
 
 import numpy as np
@@ -15,6 +30,22 @@ def dedupe(
     Two examples with cosine similarity ``>= threshold`` are considered
     duplicates. When ``scores`` are given, the highest-value example of each
     duplicate group wins (so the retained set is not arbitrary).
+
+    Arguments:
+        X: Embedding matrix shaped ``(n, d)``. Rows are L2-normalized before
+            computing cosine similarity.
+        threshold: Similarity threshold in ``(0, 1]``. Higher values keep more
+            examples (only near-identical rows are dropped).
+        scores: Optional value scores aligned with ``X``. Higher scores are
+            processed first and retained over their duplicates.
+
+    Returns:
+        Integer array of kept row indices. An empty input returns an empty
+        integer array.
+
+    Raises:
+        ValueError: If ``threshold`` is outside ``(0, 1]`` or if ``scores``
+        does not have the same length as ``X``.
     """
     X = np.asarray(X, dtype=np.float64)
     n = X.shape[0]

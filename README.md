@@ -38,6 +38,24 @@ Selection then spends a budget on a batch that is **informative *and* diverse**,
 monotone submodular objective (value + facility-location coverage), so the batch is not a pile of
 near-duplicates.
 
+## API documentation
+
+Full module reference, generated from the docstrings with pdoc:
+
+- [Documentation hub](https://valora.optidata-services.com/library)
+- [embed.py](https://valora.optidata-services.com/library-docs/valora/embed.html): embedders and `Embedder` interface.
+- [signals.py](https://valora.optidata-services.com/library-docs/valora/signals.html): representativeness, difficulty and label noise.
+- [value.py](https://valora.optidata-services.com/library-docs/valora/value.html): `ValueEstimator` and signal weighting.
+- [select.py](https://valora.optidata-services.com/library-docs/valora/select.html): budgeted selection strategies.
+- [dedupe.py](https://valora.optidata-services.com/library-docs/valora/dedupe.html): semantic deduplication.
+- [pipeline.py](https://valora.optidata-services.com/library-docs/valora/pipeline.html): end-to-end pipeline and serialization.
+
+Rebuild the HTML locally with:
+
+```bash
+./scripts/build_docs.sh /tmp/valora-docs
+```
+
 ## Quickstart
 
 ```python
