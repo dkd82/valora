@@ -1,4 +1,4 @@
-"""valora — data value for the LLM/agent era.
+"""valora: data value for the LLM/agent era.
 
 Embedding-based example valuation and active selection, without retraining the
 target model. One primitive (a per-example value score) composes into reusable

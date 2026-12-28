@@ -15,14 +15,14 @@ research/
 
 ## Current themes
 
-- **Signal quality vs. proxy quality** — how does the reliability of the cheap proxy change which
+- **Signal quality vs. proxy quality**: how does the reliability of the cheap proxy change which
   selection strategy wins? (see `notes/0001-signal-quality-and-coverage.md`)
-- **Weight adaptivity** — can the value/coverage trade-off be set from the data instead of a fixed
+- **Weight adaptivity**: can the value/coverage trade-off be set from the data instead of a fixed
   hyper-parameter?
-- **Beyond selection** — contamination detection and agent-trajectory curation as future building
+- **Beyond selection**: contamination detection and agent-trajectory curation as future building
   blocks on the same primitive.
 
 ## Contributing a note
 
 Copy the structure of an existing note: question, setup, results table, interpretation, next
-steps. Negative results are first-class — record them.
+steps. Negative results are first-class: record them.

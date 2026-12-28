@@ -43,5 +43,5 @@ When you change a signal, a weight, or a selection strategy, report:
 python benchmarks/run_selection.py --n 6000 --budget 0.05 --seeds 5 --out benchmarks/results
 ```
 
-and paste the results table in the PR description. Negative results are valuable — record them in
+and paste the results table in the PR description. Negative results are valuable: record them in
 `research/` instead of discarding them.

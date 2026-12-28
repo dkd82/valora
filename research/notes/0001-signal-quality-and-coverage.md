@@ -1,4 +1,4 @@
-# 0001 — Signal quality, coverage, and what actually drives selection
+# 0001: Signal quality, coverage, and what actually drives selection
 
 **Status:** results recorded · 2026-10
 **Question:** when the pool is duplicate-heavy, which signals and which selection objective actually
@@ -14,9 +14,9 @@ improve a downstream model at a small labelling budget?
 - Downstream model: standardized logistic regression.
 - Value signals: `difficulty` (proxy uncertainty), `representativeness` (k-NN density),
   `label_noise` (unavailable in the seed-only active setting).
-- Proxy: `linear` (logistic regression) vs `knn` — two very different reliability regimes.
+- Proxy: `linear` (logistic regression) vs `knn`: two very different reliability regimes.
 
-## Result 1 — proxy quality flips which single signal wins
+## Result 1: proxy quality flips which single signal wins
 
 Test accuracy, mean over 5 seeds (`benchmarks/results/`, `benchmarks/results_knn/`):
 
@@ -33,7 +33,7 @@ Test accuracy, mean over 5 seeds (`benchmarks/results/`, `benchmarks/results_knn
 Coverage is stable (0.9733 in both). valora lands second in both regimes and has the **lowest
 variance of any strategy in both**.
 
-## Result 2 — representativeness anti-correlates with true value
+## Result 2: representativeness anti-correlates with true value
 
 `derisk_proxy.py` measures the Spearman correlation between each signal and the true leave-one-out
 value of an example (change in test accuracy when it is added to the seed). Mean over 3 seeds:
@@ -55,7 +55,7 @@ precisely the easy, duplicated ones. This is why the default `representativeness
 - Covering the embedding space is the most *robust* objective; value signals add information when
   the proxy is trustworthy.
 - Combining a value term with a strong coverage term yields a strategy that is never the worst, and
-  the most stable — the intended property for a default.
+  the most stable: the intended property for a default.
 
 ## Next steps
 

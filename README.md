@@ -8,14 +8,14 @@
 **Data value for the LLM / agent era.**
 
 An open-source Python library for *embedding-based example valuation*: estimate how much each
-unlabeled example is worth labelling, keeping, or removing — **without retraining the target
+unlabeled example is worth labelling, keeping, or removing, **without retraining the target
 model**.
 
 ```bash
 pip install valora-dc
 ```
 
-One primitive — a per-example **value score** — composes into reusable building blocks across the
+One primitive, a per-example **value score**, composes into reusable building blocks across the
 data-centric lifecycle, from active learning to dataset curation.
 
 ---
@@ -35,7 +35,7 @@ Three signals are combined into a single score in `[0, 1]`:
 | `label_noise` | the neighborhood disagrees with the label (likely mislabeled) | full labels |
 
 Selection then spends a budget on a batch that is **informative *and* diverse**, by maximizing a
-monotone submodular objective (value + facility-location coverage) — so the batch is not a pile of
+monotone submodular objective (value + facility-location coverage), so the batch is not a pile of
 near-duplicates.
 
 ## Quickstart
@@ -85,7 +85,7 @@ mixture. Test accuracy (mean over seeds):
 
 | strategy | mean | std | Δ vs random | win rate |
 |---|---|---|---|---|
-| random | 0.9550 | 0.0124 | — | — |
+| random | 0.9550 | 0.0124 | n/a | n/a |
 | diversity (coverage only) | 0.9733 | 0.0070 | +0.0183 | 1.00 |
 | uncertainty only | 0.9822 | 0.0058 | +0.0272 | 1.00 |
 | value (top-k, no diversity) | 0.9593 | 0.0154 | +0.0043 | 0.60 |
@@ -95,7 +95,7 @@ mixture. Test accuracy (mean over seeds):
 
 | strategy | mean | std | Δ vs random | win rate |
 |---|---|---|---|---|
-| random | 0.9550 | 0.0124 | — | — |
+| random | 0.9550 | 0.0124 | n/a | n/a |
 | diversity (coverage only) | 0.9733 | 0.0070 | +0.0183 | 1.00 |
 | uncertainty only | 0.8942 | 0.0227 | −0.0608 | 0.00 |
 | value (top-k, no diversity) | 0.9165 | 0.0259 | −0.0385 | 0.20 |
@@ -105,7 +105,7 @@ Raw artifacts: `benchmarks/results/` and `benchmarks/results_knn/`.
 
 **Findings** (documented in `research/`):
 
-1. Value-based selection beats random in both regimes — the core claim — with an 80% win rate.
+1. Value-based selection beats random in both regimes (the core claim), with an 80% win rate.
 2. **Robustness is the point.** Single-signal strategies swing from best to worst as the proxy
    quality changes (`uncertainty`: 0.9822 → 0.8942). valora stays in the top two and has the
    *lowest variance of any strategy in both regimes* (`0.0055`, `0.0039`).
@@ -115,12 +115,12 @@ Raw artifacts: `benchmarks/results/` and `benchmarks/results_knn/`.
 
 ## Design principles
 
-- **Modality-agnostic** — every block works on any embeddings (text, image, tabular, multimodal).
-- **Model-agnostic** — valuation never trains the target model ("value without retraining").
-- **Pluggable** — any embedder and any proxy can be swapped through standard APIs.
-- **Memory-bounded** — greedy selection streams similarity rows and only materializes the full
+- **Modality-agnostic**: every block works on any embeddings (text, image, tabular, multimodal).
+- **Model-agnostic**: valuation never trains the target model ("value without retraining").
+- **Pluggable**: any embedder and any proxy can be swapped through standard APIs.
+- **Memory-bounded**: greedy selection streams similarity rows and only materializes the full
   matrix when it fits a configurable budget.
-- **Serializable** — `ValueSelectionPipeline.to_dict() / from_dict()` round-trip a configured
+- **Serializable**: `ValueSelectionPipeline.to_dict() / from_dict()` round-trip a configured
   pipeline.
 
 ## Repository layout
