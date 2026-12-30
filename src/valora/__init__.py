@@ -40,7 +40,7 @@ from .dedupe import dedupe
 from .embed import Embedder, HashingEmbedder, SentenceTransformerEmbedder
 from .pipeline import SelectionResult, ValueSelectionPipeline, build_embedder
 from .select import resolve_budget, select
-from .signals import difficulty, label_noise, representativeness
+from .signals import SeedWarning, difficulty, label_noise, representativeness
 from .value import DEFAULT_WEIGHTS, ValueEstimator
 
 __version__ = "0.1.3"
@@ -60,5 +60,6 @@ __all__ = [
     "representativeness",
     "difficulty",
     "label_noise",
+    "SeedWarning",
     "__version__",
 ]
