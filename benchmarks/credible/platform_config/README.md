@@ -15,5 +15,7 @@ Mesure faite avec le même protocole que `../RESULTS.md` (20 tirages appariés, 
 
 \* étiquettes nécessaires pour égaler le macro-F1 final de l'aléatoire (~450 étiquettes), sur la courbe moyenne.
 
-Sur les 5 jeux, la **diversité seule** fait mieux que cette configuration de Valora (AUC supérieur de
-0,005 à 0,028) : voir `results/`.
+**Correction (étape 6)** : une version précédente de cette note affirmait que la diversité seule fait
+mieux que cette configuration sur les 5 jeux. C'était faux : la diversité était calculée avec les
+embeddings e5, pas avec le hachage. À embedding égal (hachage), Valora fait mieux que la diversité
+seule sur 4 jeux sur 5 (+0,005 à +0,011 d'AUC). Voir `OPTIONS.md`.

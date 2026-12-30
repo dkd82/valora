@@ -8,7 +8,7 @@ logistique. Les limites sont dans ce rapport ; elles s'appliquent à tout ce qui
 
 À budget égal, choisir les textes avec Valora fait nettement mieux que tirer au hasard sur 4 jeux
 sur 5 (+0,03 à +0,06 de macro-F1 moyen sur la courbe, 20 tirages sur 20), mais **une méthode plus
-simple, la diversité seule, obtient presque le même résultat, et un mélange « les plus incertains,
+simple, la diversité seule, obtient presque le même résultat (Valora garde un avantage de +0,004 à +0,011 d'AUC à embedding égal sur 4 jeux sur 5), et un mélange « les plus incertains,
 puis le plus divers » égale ou bat Valora sur 3 jeux sur 5.**
 
 ## Utilisez Valora si
@@ -32,9 +32,10 @@ puis le plus divers » égale ou bat Valora sur 3 jeux sur 5.**
 - **Vous pouvez entraîner un modèle à chaque tour** : « prendre les 5 × N textes les plus incertains,
   puis en garder N bien répartis » (mélange incertitude + diversité) a fait aussi bien ou mieux que
   Valora sur CLINC150, Bitext et les tweets, et il économise autant d'étiquettes (30-57 %).
-- **Votre embedding est faible** (hachage lexical, classes mal séparées en embedding) : avec le
-  proxy faible, Valora est **moins bon que la diversité seule sur les 5 jeux**. C'est le cas de la
-  plateforme web actuelle, qui n'utilise que l'embedding par hachage.
+- **Votre embedding est faible** (hachage lexical) : Valora y garde un petit avantage sur la
+  diversité seule à embedding égal, mais le gain face au hasard est environ deux fois plus faible
+  qu'avec un embedding multilingue (voir `benchmarks/credible/platform_config/OPTIONS.md`). C'est
+  le cas de la plateforme web actuelle, qui n'utilise que l'embedding par hachage.
 
 ## N'utilisez pas Valora (ni aucune sélection) si
 
