@@ -43,7 +43,7 @@ from .select import resolve_budget, select
 from .signals import SeedWarning, difficulty, label_noise, representativeness
 from .value import DEFAULT_WEIGHTS, ValueEstimator
 
-__version__ = "0.1.3"
+__version__ = "0.2.0"
 
 __all__ = [
     "Embedder",
