@@ -1,0 +1,10 @@
+== alloprof_fr (20 draws)
+  valora_adapt_2_8     AUC 0.4205 | vs valora_strong: -0.0021 [-0.0065,+0.0019] | vs valora_cov4: +0.0007 [-0.0013,+0.0031]
+== banking77 (20 draws)
+  valora_adapt_2_8     AUC 0.7382 | vs valora_strong: -0.0028 [-0.0051,-0.0005] | vs valora_cov4: -0.0004 [-0.0019,+0.0011]
+== bitext_en (20 draws)
+  valora_adapt_2_8     AUC 0.9107 | vs valora_strong: -0.0007 [-0.0013,-0.0002] | vs valora_cov4: +0.0007 [+0.0001,+0.0013]
+== clinc150 (20 draws)
+  valora_adapt_2_8     AUC 0.7186 | vs valora_strong: +0.0023 [+0.0005,+0.0042] | vs valora_cov4: +0.0001 [-0.0014,+0.0017]
+== tweets_fr (20 draws)
+  valora_adapt_2_8     AUC 0.4298 | vs valora_strong: +0.0047 [+0.0007,+0.0090] | vs valora_cov4: +0.0005 [-0.0031,+0.0040]

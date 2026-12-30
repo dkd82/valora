@@ -1,0 +1,72 @@
+[
+  {
+    "dataset": "clinc150",
+    "license": "CC BY 3.0 (clinc/clinc_oos)",
+    "lang": "en",
+    "pool": 3000,
+    "test": 2000,
+    "classes": 8,
+    "smallest_class_pool": 366,
+    "largest_class_pool": 389,
+    "imbalance_ratio": 1.1,
+    "exact_duplicates_pool_pct": 0.0,
+    "near_dup_pool_pct_tfidf>=0.8": 15.2,
+    "test_texts_also_in_pool_pct": 0.0
+  },
+  {
+    "dataset": "banking77",
+    "license": "CC BY 4.0 (PolyAI/banking77)",
+    "lang": "en",
+    "pool": 3000,
+    "test": 2000,
+    "classes": 7,
+    "smallest_class_pool": 186,
+    "largest_class_pool": 1008,
+    "imbalance_ratio": 5.4,
+    "exact_duplicates_pool_pct": 0.0,
+    "near_dup_pool_pct_tfidf>=0.8": 13.3,
+    "test_texts_also_in_pool_pct": 0.0
+  },
+  {
+    "dataset": "tweets_fr",
+    "license": "CC BY 3.0 (mteb/tweet_sentiment_multilingual, french)",
+    "lang": "fr",
+    "pool": 1839,
+    "test": 870,
+    "classes": 3,
+    "smallest_class_pool": 613,
+    "largest_class_pool": 613,
+    "imbalance_ratio": 1.0,
+    "exact_duplicates_pool_pct": 0.0,
+    "near_dup_pool_pct_tfidf>=0.8": 13.3,
+    "test_texts_also_in_pool_pct": 0.23
+  },
+  {
+    "dataset": "alloprof_fr",
+    "license": "MIT (mteb/AlloProfClusteringS2S)",
+    "lang": "fr",
+    "pool": 1790,
+    "test": 766,
+    "classes": 13,
+    "smallest_class_pool": 3,
+    "largest_class_pool": 407,
+    "imbalance_ratio": 135.7,
+    "exact_duplicates_pool_pct": 0.28,
+    "near_dup_pool_pct_tfidf>=0.8": 8.7,
+    "test_texts_also_in_pool_pct": 0.39
+  },
+  {
+    "dataset": "bitext_en",
+    "license": "CDLA-Sharing-1.0 (bitext customer support, 27k)",
+    "lang": "en",
+    "pool": 3000,
+    "test": 2000,
+    "classes": 11,
+    "smallest_class_pool": 115,
+    "largest_class_pool": 669,
+    "imbalance_ratio": 5.8,
+    "exact_duplicates_pool_pct": 1.47,
+    "near_dup_pool_pct_tfidf>=0.8": 37.1,
+    "test_texts_also_in_pool_pct": 3.9
+  }
+]

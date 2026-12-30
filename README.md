@@ -121,6 +121,10 @@ mixture. Test accuracy (mean over seeds):
 
 Raw artifacts: `benchmarks/results/` and `benchmarks/results_knn/`.
 
+These tables are synthetic. For measurements on five public text datasets (20 paired draws, confidence
+intervals, simple baselines included), see [`benchmarks/credible/RESULTS.md`](benchmarks/credible/RESULTS.md)
+and, in French, [when to use Valora and when not to](docs/quand-utiliser-valora.md).
+
 **Findings** (documented in `research/`):
 
 1. Value-based selection beats random in both regimes (the core claim), with an 80% win rate.
