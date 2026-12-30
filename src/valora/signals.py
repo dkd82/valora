@@ -21,11 +21,65 @@ regression pipeline) or ``proxy="knn"`` (distance-weighted k-NN).
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from sklearn.model_selection import StratifiedKFold
 from sklearn.neighbors import KNeighborsClassifier, NearestNeighbors
 
-__all__ = ["representativeness", "difficulty", "label_noise", "cosine_similarity"]
+__all__ = [
+    "representativeness",
+    "difficulty",
+    "label_noise",
+    "cosine_similarity",
+    "SeedWarning",
+    "MIN_SEED_PER_CLASS",
+    "DEFAULT_PROXY",
+]
+
+#: Proxy used everywhere unless told otherwise (difficulty, ValueEstimator, pipelines, platform).
+DEFAULT_PROXY = "linear"
+
+#: Fewer labeled examples than this for a class makes the proxy unreliable for that class.
+MIN_SEED_PER_CLASS = 2
+
+
+class SeedWarning(UserWarning):
+    """The labeled seed is too small or misses a class, so difficulty scores are unreliable."""
+
+
+def _check_seed(seed_labels: np.ndarray, all_labels: np.ndarray) -> None:
+    """Warn about seeds that make the proxy unreliable; fail when it cannot be fitted.
+
+    Arguments:
+        seed_labels: Labels of the seed rows.
+        all_labels: Labels of every row. In pure active learning these may be placeholders, in
+            which case the missing-class check only covers what the caller provided.
+    """
+    seed_classes, seed_counts = np.unique(seed_labels, return_counts=True)
+    if len(seed_classes) < 2:
+        raise ValueError(
+            "the labeled seed contains a single class: label at least two classes "
+            "before scoring (ideally a few examples of each)"
+        )
+    missing = [c for c in np.unique(all_labels) if c not in set(seed_classes.tolist())]
+    if missing:
+        shown = ", ".join(repr(m) for m in missing[:5]) + (", ..." if len(missing) > 5 else "")
+        warnings.warn(
+            f"{len(missing)} class(es) have no example in the seed ({shown}): the proxy cannot "
+            "predict them, so examples of those classes will look uniformly uncertain. "
+            "Add seed examples for each class.",
+            SeedWarning,
+            stacklevel=3,
+        )
+    rare = seed_classes[seed_counts < MIN_SEED_PER_CLASS]
+    if len(rare):
+        warnings.warn(
+            f"{len(rare)} class(es) have fewer than {MIN_SEED_PER_CLASS} seed examples: the "
+            "proxy will be unreliable for them. Add a few more seed examples per class.",
+            SeedWarning,
+            stacklevel=3,
+        )
 
 
 def cosine_similarity(X: np.ndarray, Y: np.ndarray | None = None) -> np.ndarray:
@@ -144,7 +198,7 @@ def difficulty(
     k: int = 10,
     n_folds: int = 5,
     label_mask: np.ndarray | None = None,
-    proxy: str = "knn",
+    proxy: str = DEFAULT_PROXY,
 ) -> np.ndarray:
     """Proxy difficulty of each example, computed without training the target model.
 
@@ -171,7 +225,7 @@ def difficulty(
             It is reduced when the smallest class has fewer examples.
         label_mask: Optional boolean mask selecting rows that receive their
             proxy error in seed mode.
-        proxy: Proxy classifier family, ``"knn"`` or ``"linear"``.
+        proxy: Proxy classifier family, ``"linear"`` (default) or ``"knn"``.
 
     Returns:
         Array shaped ``(n,)`` with values in ``[0, 1]``.
@@ -192,6 +246,7 @@ def difficulty(
         if labels is None:
             raise ValueError("seed_idx requires labels")
         train_idx = np.asarray(seed_idx)
+        _check_seed(labels[train_idx], labels)
         clf = _make_proxy(proxy, X[train_idx], labels[train_idx], k)
         proba = clf.predict_proba(X)
         col_of = {c: i for i, c in enumerate(clf.classes_)}

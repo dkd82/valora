@@ -80,3 +80,50 @@ def test_hashing_embedder_is_deterministic_and_normalized():
     assert np.allclose(X[0], X[1])
     assert not np.allclose(X[0], X[2])
     assert np.allclose(np.linalg.norm(X, axis=1), 1.0, atol=1e-9)
+
+
+def _toy(n_per_class=20, classes=3, seed=0):
+    rng = np.random.default_rng(seed)
+    X = np.vstack([rng.normal(loc=3 * c, size=(n_per_class, 4)) for c in range(classes)])
+    y = np.repeat(np.arange(classes), n_per_class)
+    return X, y
+
+
+def test_seed_missing_a_class_warns():
+    import pytest
+
+    from valora import SeedWarning
+
+    X, y = _toy()
+    seed = np.r_[np.flatnonzero(y == 0)[:5], np.flatnonzero(y == 1)[:5]]  # class 2 absent
+    with pytest.warns(SeedWarning, match="no example in the seed"):
+        difficulty(X, labels=y, seed_idx=seed, proxy="linear")
+
+
+def test_seed_with_a_single_example_for_a_class_warns():
+    import pytest
+
+    from valora import SeedWarning
+
+    X, y = _toy()
+    seed = np.r_[np.flatnonzero(y == 0)[:5], np.flatnonzero(y == 1)[:5], np.flatnonzero(y == 2)[:1]]
+    with pytest.warns(SeedWarning, match="fewer than 2"):
+        difficulty(X, labels=y, seed_idx=seed, proxy="linear")
+
+
+def test_seed_with_one_class_is_a_clear_error():
+    import pytest
+
+    X, y = _toy()
+    with pytest.raises(ValueError, match="single class"):
+        difficulty(X, labels=y, seed_idx=np.flatnonzero(y == 0)[:6])
+
+
+def test_balanced_seed_does_not_warn():
+    import warnings
+
+    X, y = _toy()
+    seed = np.concatenate([np.flatnonzero(y == c)[:4] for c in range(3)])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        difficulty(X, labels=y, seed_idx=seed, proxy="linear")

@@ -27,9 +27,10 @@ import numpy as np
 
 from .signals import cosine_similarity
 
-__all__ = ["select", "DEFAULT_MEMORY_ELEMS"]
+__all__ = ["select", "DEFAULT_MEMORY_ELEMS", "DEFAULT_COVERAGE_WEIGHT"]
 
 DEFAULT_MEMORY_ELEMS = 50_000_000  # ~200 MB in float32
+DEFAULT_COVERAGE_WEIGHT = 2.0
 
 
 def resolve_budget(budget: int | float, n: int) -> int:
@@ -72,7 +73,7 @@ def select(
     budget: int | float,
     strategy: str = "facility_location",
     value_weight: float = 1.0,
-    coverage_weight: float = 1.0,
+    coverage_weight: float = DEFAULT_COVERAGE_WEIGHT,
     candidates: np.ndarray | None = None,
     already_selected: np.ndarray | None = None,
     memory_elems: int = DEFAULT_MEMORY_ELEMS,
@@ -103,7 +104,9 @@ def select(
         strategy: One of ``"facility_location"``, ``"value"`` or ``"random"``.
         value_weight: Weight of the value term in the facility-location
             objective. Set to ``0`` for coverage-only selection.
-        coverage_weight: Weight of the facility-location coverage term.
+        coverage_weight: Weight of the facility-location coverage term. The default (2.0) is
+            the value used by the pipeline, the platform and the published benchmarks; on tuning
+            data, coverage-heavy settings beat value-heavy ones.
         candidates: Optional indices restricting which rows may be selected.
         already_selected: Optional indices considered already covered, so new
             picks add coverage relative to them.

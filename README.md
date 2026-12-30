@@ -58,19 +58,25 @@ Rebuild the HTML locally with:
 
 ## Quickstart
 
+Self-contained: copy, paste, run (no download, no GPU). It is executed by the test suite, so it
+cannot drift from the code.
+
 ```python
 from valora import HashingEmbedder, ValueEstimator, ValueSelectionPipeline
 
-pipeline = ValueSelectionPipeline(
-    embedder=HashingEmbedder(dim=256),   # or SentenceTransformerEmbedder("all-MiniLM-L6-v2")
-    estimator=ValueEstimator(),
-    budget=0.05,                          # label 5% of the pool
-    dedupe_threshold=0.98,                # optional semantic deduplication
-)
+topics = ["reset my password", "refund my order", "card declined", "track my parcel"]
+texts = [f"{topics[i % 4]} please, case {i}" for i in range(400)]
+labels = [i % 4 for i in range(400)]
+seed_idx = list(range(8))  # a few labeled examples to start from
 
+pipeline = ValueSelectionPipeline(HashingEmbedder(dim=256), ValueEstimator(), budget=0.05)
 result = pipeline.run(texts, labels=labels, seed_idx=seed_idx, label_coverage="seed_only")
-chosen_texts = [texts[i] for i in result.selected]
+print([texts[i] for i in result.selected])  # the 5% worth labeling first
 ```
+
+On real text, replace `HashingEmbedder` with `SentenceTransformerEmbedder()` (multilingual
+e5-base, needs `pip install "valora-dc[embed]"`). Measured results and when a simpler method is
+enough: [`benchmarks/credible/RESULTS.md`](benchmarks/credible/RESULTS.md).
 
 Two modes:
 
@@ -120,6 +126,10 @@ mixture. Test accuracy (mean over seeds):
 | **valora (value + coverage)** | **0.9605** | **0.0039** | **+0.0055** | **0.80** |
 
 Raw artifacts: `benchmarks/results/` and `benchmarks/results_knn/`.
+
+These tables are synthetic. For measurements on five public text datasets (20 paired draws, confidence
+intervals, simple baselines included), see [`benchmarks/credible/RESULTS.md`](benchmarks/credible/RESULTS.md)
+and, in French, [when to use Valora and when not to](docs/quand-utiliser-valora.md).
 
 **Findings** (documented in `research/`):
 

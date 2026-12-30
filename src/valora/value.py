@@ -31,7 +31,7 @@ import numpy as np
 from scipy.stats import rankdata
 from sklearn.preprocessing import minmax_scale
 
-from .signals import difficulty, label_noise, representativeness
+from .signals import DEFAULT_PROXY, difficulty, label_noise, representativeness
 
 __all__ = ["ValueEstimator", "DEFAULT_WEIGHTS"]
 
@@ -67,7 +67,7 @@ class ValueEstimator:
         normalize: str = "rank",
         k: int = 10,
         n_folds: int = 5,
-        proxy: str = "linear",
+        proxy: str = DEFAULT_PROXY,
     ):
         if normalize not in {"rank", "minmax"}:
             raise ValueError("normalize must be 'rank' or 'minmax'")

@@ -31,8 +31,14 @@ from typing import Any
 import numpy as np
 
 from .dedupe import dedupe
-from .embed import Embedder, HashingEmbedder, SentenceTransformerEmbedder
-from .select import resolve_budget, select
+from .embed import (
+    DEFAULT_MODEL_NAME,
+    Embedder,
+    HashingEmbedder,
+    SentenceTransformerEmbedder,
+)
+from .select import DEFAULT_COVERAGE_WEIGHT, resolve_budget, select
+from .signals import DEFAULT_PROXY
 from .value import ValueEstimator
 
 __all__ = ["ValueSelectionPipeline", "SelectionResult", "build_embedder"]
@@ -65,7 +71,7 @@ class SelectionResult:
 
 def _embedder_spec(embedder: Embedder) -> dict[str, Any]:
     spec: dict[str, Any] = {"class": type(embedder).__name__, "dim": int(embedder.dim)}
-    for name in ("model_name", "ngrams", "seed"):
+    for name in ("model_name", "device", "prefix", "ngrams", "seed"):
         if hasattr(embedder, name):
             spec[name] = getattr(embedder, name)
         elif hasattr(embedder, "_" + name):
@@ -95,7 +101,12 @@ def build_embedder(spec: dict[str, Any]) -> Embedder:
             seed=int(spec.get("seed", 0)),
         )
     if cls == "SentenceTransformerEmbedder":
-        return SentenceTransformerEmbedder(spec.get("model_name", "all-MiniLM-L6-v2"))
+        return SentenceTransformerEmbedder(
+            spec.get("model_name", DEFAULT_MODEL_NAME),
+            device=spec.get("device"),
+            # Specs saved before 0.2.0 have no prefix and were embedded without one.
+            prefix=spec.get("prefix", ""),
+        )
     raise ValueError(f"cannot rebuild embedder of class {cls!r}")
 
 
@@ -126,7 +137,7 @@ class ValueSelectionPipeline:
     strategy: str = "facility_location"
     dedupe_threshold: float | None = None
     value_weight: float = 1.0
-    coverage_weight: float = 2.0
+    coverage_weight: float = DEFAULT_COVERAGE_WEIGHT
     random_state: int = 0
 
     def run(
@@ -142,7 +153,8 @@ class ValueSelectionPipeline:
             samples: Iterable of raw samples accepted by the embedder.
             labels: Optional label array aligned with ``samples``.
             seed_idx: Optional indices of labeled seed examples when using
-                ``label_coverage="seed_only"``.
+                ``label_coverage="seed_only"``. These rows are already labeled, so they
+                are never selected again and count as covered.
             label_coverage: ``"full"`` (labels known for every row) or
                 ``"seed_only"`` (only the seed is labeled).
 
@@ -158,9 +170,18 @@ class ValueSelectionPipeline:
 
         deduped = None
         candidates = None
+        already_selected = None
         if self.dedupe_threshold is not None:
             deduped = dedupe(X, threshold=self.dedupe_threshold, scores=scores)
             candidates = deduped
+        if seed_idx is not None:
+            # Seed rows are already labeled: never spend budget on them, and count them as
+            # covered so new picks add coverage relative to the seed.
+            already_selected = np.unique(np.asarray(seed_idx, dtype=int))
+            pool = np.arange(len(X)) if candidates is None else np.asarray(candidates, dtype=int)
+            candidates = np.setdiff1d(pool, already_selected)
+            if len(candidates) == 0:
+                raise ValueError("seed_idx covers every candidate: nothing left to select")
 
         selected = select(
             scores,
@@ -170,6 +191,7 @@ class ValueSelectionPipeline:
             value_weight=self.value_weight,
             coverage_weight=self.coverage_weight,
             candidates=candidates,
+            already_selected=already_selected,
             random_state=self.random_state,
         )
         return SelectionResult(
@@ -227,7 +249,7 @@ class ValueSelectionPipeline:
             normalize=estimator_cfg.get("normalize", "rank"),
             k=int(estimator_cfg.get("k", 10)),
             n_folds=int(estimator_cfg.get("n_folds", 5)),
-            proxy=estimator_cfg.get("proxy", "linear"),
+            proxy=estimator_cfg.get("proxy", DEFAULT_PROXY),
         )
         if embedder is None:
             embedder = build_embedder(config["embedder"])
@@ -238,6 +260,6 @@ class ValueSelectionPipeline:
             strategy=config.get("strategy", "facility_location"),
             dedupe_threshold=config.get("dedupe_threshold"),
             value_weight=float(config.get("value_weight", 1.0)),
-            coverage_weight=float(config.get("coverage_weight", 2.0)),
+            coverage_weight=float(config.get("coverage_weight", DEFAULT_COVERAGE_WEIGHT)),
             random_state=int(config.get("random_state", 0)),
         )
