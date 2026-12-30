@@ -144,7 +144,8 @@ class ValueSelectionPipeline:
             samples: Iterable of raw samples accepted by the embedder.
             labels: Optional label array aligned with ``samples``.
             seed_idx: Optional indices of labeled seed examples when using
-                ``label_coverage="seed_only"``.
+                ``label_coverage="seed_only"``. These rows are already labeled, so they
+                are never selected again and count as covered.
             label_coverage: ``"full"`` (labels known for every row) or
                 ``"seed_only"`` (only the seed is labeled).
 
@@ -160,9 +161,18 @@ class ValueSelectionPipeline:
 
         deduped = None
         candidates = None
+        already_selected = None
         if self.dedupe_threshold is not None:
             deduped = dedupe(X, threshold=self.dedupe_threshold, scores=scores)
             candidates = deduped
+        if seed_idx is not None:
+            # Seed rows are already labeled: never spend budget on them, and count them as
+            # covered so new picks add coverage relative to the seed.
+            already_selected = np.unique(np.asarray(seed_idx, dtype=int))
+            pool = np.arange(len(X)) if candidates is None else np.asarray(candidates, dtype=int)
+            candidates = np.setdiff1d(pool, already_selected)
+            if len(candidates) == 0:
+                raise ValueError("seed_idx covers every candidate: nothing left to select")
 
         selected = select(
             scores,
@@ -172,6 +182,7 @@ class ValueSelectionPipeline:
             value_weight=self.value_weight,
             coverage_weight=self.coverage_weight,
             candidates=candidates,
+            already_selected=already_selected,
             random_state=self.random_state,
         )
         return SelectionResult(

@@ -126,3 +126,35 @@ def test_sentence_transformer_default_device_round_trips_as_none(monkeypatch):
     assert spec["device"] is None
     build_embedder(spec)
     assert seen == [None, None]
+
+
+def _seed_pool():
+    texts = [f"word{i % 7} topic{i % 3} item{i}" for i in range(120)]
+    labels = np.array([i % 3 for i in range(120)])
+    return texts, labels, np.arange(9)
+
+
+def test_seed_rows_are_never_selected_again():
+    texts, labels, seed = _seed_pool()
+    for strategy in ("facility_location", "value", "random"):
+        pipeline = _pipeline(budget=30, strategy=strategy, estimator=ValueEstimator(k=5))
+        res = pipeline.run(texts, labels=labels, seed_idx=seed, label_coverage="seed_only")
+        assert len(res) == 30
+        assert not set(res.selected.tolist()) & set(seed.tolist()), strategy
+
+
+def test_seed_rows_are_excluded_with_dedupe_too():
+    texts, labels, seed = _seed_pool()
+    pipeline = _pipeline(budget=20, dedupe_threshold=0.99, estimator=ValueEstimator(k=5))
+    res = pipeline.run(texts, labels=labels, seed_idx=seed, label_coverage="seed_only")
+    assert not set(res.selected.tolist()) & set(seed.tolist())
+
+
+def test_seed_covering_everything_is_an_error():
+    texts, labels, _ = _seed_pool()
+    import pytest
+
+    with pytest.raises(ValueError, match="nothing left"):
+        _pipeline(budget=5, estimator=ValueEstimator(k=5)).run(
+            texts, labels=labels, seed_idx=np.arange(len(texts)), label_coverage="seed_only"
+        )
