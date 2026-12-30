@@ -158,3 +158,62 @@ def test_seed_covering_everything_is_an_error():
         _pipeline(budget=5, estimator=ValueEstimator(k=5)).run(
             texts, labels=labels, seed_idx=np.arange(len(texts)), label_coverage="seed_only"
         )
+
+
+def _fake_st(monkeypatch):
+    import sys
+    import types
+
+    calls = {"encoded": [], "init": []}
+
+    class FakeModel:
+        def __init__(self, name, device=None):
+            calls["init"].append(name)
+
+        def get_sentence_embedding_dimension(self):
+            return 3
+
+        def encode(self, samples, **kwargs):
+            calls["encoded"].append(list(samples))
+            return np.ones((len(samples), 3))
+
+    fake = types.ModuleType("sentence_transformers")
+    fake.SentenceTransformer = FakeModel
+    monkeypatch.setitem(sys.modules, "sentence_transformers", fake)
+    return calls
+
+
+def test_default_model_is_multilingual_and_e5_gets_its_prefix(monkeypatch):
+    from valora import DEFAULT_MODEL_NAME, SentenceTransformerEmbedder
+
+    calls = _fake_st(monkeypatch)
+    embedder = SentenceTransformerEmbedder()
+    assert embedder.model_name == DEFAULT_MODEL_NAME == "intfloat/multilingual-e5-base"
+    embedder.embed(["bonjour", "salut"])
+    assert calls["encoded"] == [["query: bonjour", "query: salut"]]
+
+
+def test_prefix_is_empty_for_other_models_and_can_be_overridden(monkeypatch):
+    from valora import SentenceTransformerEmbedder
+
+    calls = _fake_st(monkeypatch)
+    SentenceTransformerEmbedder("sentence-transformers/all-MiniLM-L6-v2").embed(["a"])
+    SentenceTransformerEmbedder("intfloat/multilingual-e5-small", prefix="").embed(["b"])
+    SentenceTransformerEmbedder("some/model", prefix="passage: ").embed(["c"])
+    assert calls["encoded"] == [["a"], ["b"], ["passage: c"]]
+
+
+def test_prefix_round_trips_and_old_specs_keep_no_prefix(monkeypatch):
+    from valora import SentenceTransformerEmbedder, build_embedder
+    from valora.pipeline import _embedder_spec
+
+    calls = _fake_st(monkeypatch)
+    spec = _embedder_spec(SentenceTransformerEmbedder())
+    assert spec["prefix"] == "query: "
+    build_embedder(spec).embed(["x"])
+    old_spec = {
+        "class": "SentenceTransformerEmbedder",
+        "model_name": "intfloat/multilingual-e5-base",
+    }
+    build_embedder(old_spec).embed(["y"])
+    assert calls["encoded"] == [["query: x"], ["y"]]

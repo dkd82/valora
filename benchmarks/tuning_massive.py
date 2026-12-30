@@ -129,7 +129,9 @@ def run_curve(X, texts, y, Xtest_texts, ytest, strategy_fn, reps, seed_per_class
             for c in np.unique(y)])
         curve = []
         for rnd in range(rounds + 1):
-            model = LogisticRegression(max_iter=1000).fit(xp[labeled], y[labeled])
+            model = LogisticRegression(
+                max_iter=2000, class_weight="balanced", random_state=0
+            ).fit(xp[labeled], y[labeled])
             curve.append(f1_score(ytest, model.predict(xt), average="macro"))
             if rnd == rounds:
                 break
@@ -145,8 +147,9 @@ def s_random(X, y, labeled, unlabeled, model, xp, batch, seed):
 
 
 def s_uncertainty(X, y, labeled, unlabeled, model, xp, batch, seed):
-    p = model.predict_proba(xp[unlabeled]).max(axis=1)
-    return unlabeled[np.argsort(p)[:batch]]
+    p = np.clip(model.predict_proba(xp[unlabeled]), 1e-12, 1.0)
+    entropy = -(p * np.log(p)).sum(axis=1)
+    return unlabeled[np.argsort(-entropy)[:batch]]
 
 
 def make_valora(proxy="linear", coverage_weight=2.0, dedupe_threshold=None, weights=None):
@@ -177,6 +180,14 @@ def cmd_select(args):
         texts = train["utt"].tolist()[:pool_n]
         y = train["scenario"].to_numpy()[:pool_n]
         X = np.load(cache_path(cache, args.model, locale, "pool"))[:pool_n].astype(np.float64)
+        if args.dup_frac > 0:
+            # Simulated redundancy: copy rows drawn from a small "popular" subset (10% of rows).
+            rng = np.random.default_rng(7)
+            popular = rng.choice(len(y), size=max(1, len(y) // 10), replace=False)
+            extra = rng.choice(popular, size=int(len(y) * args.dup_frac), replace=True)
+            X = np.vstack([X, X[extra]])
+            texts = texts + [texts[i] for i in extra]
+            y = np.concatenate([y, y[extra]])
         for name, spec in variants.items():
             fn = {"random": s_random, "uncertainty": s_uncertainty}.get(spec.get("kind"))
             if fn is None:
@@ -210,6 +221,7 @@ def main():
         p.add_argument("--seed-per-class", type=int, default=3)
         p.add_argument("--batch", type=int, default=60)
         p.add_argument("--rounds", type=int, default=5)
+        p.add_argument("--dup-frac", type=float, default=0.0)
         p.add_argument("--tag", default="run")
         p.add_argument("--variants", default='{"random":{"kind":"random"}}')
     args = ap.parse_args()

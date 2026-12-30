@@ -62,7 +62,7 @@ Rebuild the HTML locally with:
 from valora import HashingEmbedder, ValueEstimator, ValueSelectionPipeline
 
 pipeline = ValueSelectionPipeline(
-    embedder=HashingEmbedder(dim=256),   # or SentenceTransformerEmbedder("all-MiniLM-L6-v2")
+    embedder=HashingEmbedder(dim=256),   # or SentenceTransformerEmbedder()  # multilingual e5-base
     estimator=ValueEstimator(),
     budget=0.05,                          # label 5% of the pool
     dedupe_threshold=0.98,                # optional semantic deduplication

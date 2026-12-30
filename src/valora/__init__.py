@@ -37,7 +37,7 @@ Quickstart:
 from __future__ import annotations
 
 from .dedupe import dedupe
-from .embed import Embedder, HashingEmbedder, SentenceTransformerEmbedder
+from .embed import DEFAULT_MODEL_NAME, Embedder, HashingEmbedder, SentenceTransformerEmbedder
 from .pipeline import SelectionResult, ValueSelectionPipeline, build_embedder
 from .select import resolve_budget, select
 from .signals import SeedWarning, difficulty, label_noise, representativeness
@@ -49,6 +49,7 @@ __all__ = [
     "Embedder",
     "HashingEmbedder",
     "SentenceTransformerEmbedder",
+    "DEFAULT_MODEL_NAME",
     "ValueEstimator",
     "DEFAULT_WEIGHTS",
     "ValueSelectionPipeline",

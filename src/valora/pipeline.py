@@ -31,7 +31,12 @@ from typing import Any
 import numpy as np
 
 from .dedupe import dedupe
-from .embed import Embedder, HashingEmbedder, SentenceTransformerEmbedder
+from .embed import (
+    DEFAULT_MODEL_NAME,
+    Embedder,
+    HashingEmbedder,
+    SentenceTransformerEmbedder,
+)
 from .select import resolve_budget, select
 from .value import ValueEstimator
 
@@ -65,7 +70,7 @@ class SelectionResult:
 
 def _embedder_spec(embedder: Embedder) -> dict[str, Any]:
     spec: dict[str, Any] = {"class": type(embedder).__name__, "dim": int(embedder.dim)}
-    for name in ("model_name", "device", "ngrams", "seed"):
+    for name in ("model_name", "device", "prefix", "ngrams", "seed"):
         if hasattr(embedder, name):
             spec[name] = getattr(embedder, name)
         elif hasattr(embedder, "_" + name):
@@ -96,7 +101,10 @@ def build_embedder(spec: dict[str, Any]) -> Embedder:
         )
     if cls == "SentenceTransformerEmbedder":
         return SentenceTransformerEmbedder(
-            spec.get("model_name", "all-MiniLM-L6-v2"), device=spec.get("device")
+            spec.get("model_name", DEFAULT_MODEL_NAME),
+            device=spec.get("device"),
+            # Specs saved before 0.2.0 have no prefix and were embedded without one.
+            prefix=spec.get("prefix", ""),
         )
     raise ValueError(f"cannot rebuild embedder of class {cls!r}")
 
