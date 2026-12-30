@@ -108,6 +108,12 @@ def pick(strategy, d, labeled, unlabeled, model, rnd, draw):
                                         label_coverage="seed_only")
         return np.asarray(select(scores, d.E, BATCH, candidates=unlabeled,
                                  already_selected=labeled, random_state=seed))
+    if strategy == "valora_platform":
+        # What the web platform runs by default: hashing embeddings (256 d) + linear proxy.
+        scores = ValueEstimator().score(d.H, labels=d.y, seed_idx=labeled,
+                                        label_coverage="seed_only")
+        return np.asarray(select(scores, d.H, BATCH, candidates=unlabeled,
+                                 already_selected=labeled, random_state=seed))
     if strategy == "valora_weak":
         scores = ValueEstimator(proxy="knn").score(d.H, labels=d.y, seed_idx=labeled,
                                                    label_coverage="seed_only")
