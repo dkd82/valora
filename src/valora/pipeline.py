@@ -65,7 +65,7 @@ class SelectionResult:
 
 def _embedder_spec(embedder: Embedder) -> dict[str, Any]:
     spec: dict[str, Any] = {"class": type(embedder).__name__, "dim": int(embedder.dim)}
-    for name in ("model_name", "ngrams", "seed"):
+    for name in ("model_name", "device", "ngrams", "seed"):
         if hasattr(embedder, name):
             spec[name] = getattr(embedder, name)
         elif hasattr(embedder, "_" + name):
@@ -95,7 +95,9 @@ def build_embedder(spec: dict[str, Any]) -> Embedder:
             seed=int(spec.get("seed", 0)),
         )
     if cls == "SentenceTransformerEmbedder":
-        return SentenceTransformerEmbedder(spec.get("model_name", "all-MiniLM-L6-v2"))
+        return SentenceTransformerEmbedder(
+            spec.get("model_name", "all-MiniLM-L6-v2"), device=spec.get("device")
+        )
     raise ValueError(f"cannot rebuild embedder of class {cls!r}")
 
 

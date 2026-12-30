@@ -184,6 +184,7 @@ class SentenceTransformerEmbedder(Embedder):
                 "Install with: pip install valora-dc[embed]"
             ) from exc
         self.model_name = model_name
+        self.device = device
         self._model = SentenceTransformer(model_name, device=device)
         self._dim = int(self._model.get_sentence_embedding_dimension())
 

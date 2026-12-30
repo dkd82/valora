@@ -64,3 +64,65 @@ def test_pipeline_from_dict_uses_dataclass_defaults():
     config.pop("coverage_weight")
     p = ValueSelectionPipeline.from_dict(config)
     assert p.coverage_weight == 2.0
+
+
+def test_sentence_transformer_device_survives_serialization(monkeypatch):
+    """build_embedder used to drop ``device``: a pipeline saved for GPU came back on the default."""
+    import sys
+    import types
+
+    import numpy as np
+
+    created = []
+
+    class FakeModel:
+        def __init__(self, name, device=None):
+            created.append((name, device))
+
+        def get_sentence_embedding_dimension(self):
+            return 4
+
+        def encode(self, samples, **kwargs):
+            return np.ones((len(samples), 4))
+
+    fake = types.ModuleType("sentence_transformers")
+    fake.SentenceTransformer = FakeModel
+    monkeypatch.setitem(sys.modules, "sentence_transformers", fake)
+
+    from valora import SentenceTransformerEmbedder
+
+    pipeline = ValueSelectionPipeline(
+        embedder=SentenceTransformerEmbedder("some-model", device="cuda:0"),
+        estimator=ValueEstimator(),
+    )
+    config = pipeline.to_dict()
+    assert config["embedder"]["device"] == "cuda:0"
+    rebuilt = ValueSelectionPipeline.from_dict(config)
+    assert created == [("some-model", "cuda:0"), ("some-model", "cuda:0")]
+    assert rebuilt.embedder.device == "cuda:0"
+
+
+def test_sentence_transformer_default_device_round_trips_as_none(monkeypatch):
+    import sys
+    import types
+
+    seen = []
+
+    class FakeModel:
+        def __init__(self, name, device=None):
+            seen.append(device)
+
+        def get_sentence_embedding_dimension(self):
+            return 2
+
+    fake = types.ModuleType("sentence_transformers")
+    fake.SentenceTransformer = FakeModel
+    monkeypatch.setitem(sys.modules, "sentence_transformers", fake)
+
+    from valora import SentenceTransformerEmbedder, build_embedder
+    from valora.pipeline import _embedder_spec
+
+    spec = _embedder_spec(SentenceTransformerEmbedder("m"))
+    assert spec["device"] is None
+    build_embedder(spec)
+    assert seen == [None, None]
