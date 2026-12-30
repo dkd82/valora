@@ -9,8 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0] - 2026-12-30
 
-Not released yet: prepared, not tagged, not published.
-
 ### Breaking changes
 
 - **Default embedding model**: `SentenceTransformerEmbedder()` now loads
@@ -39,6 +37,11 @@ Not released yet: prepared, not tagged, not published.
   every default in one place.
 - `benchmarks/tuning_massive.py` and `benchmarks/DATASETS.md`: tuning harness and the rule that
   tuning datasets are never used for published results.
+- `benchmarks/credible/`: protocol written before the results, 5 public datasets, 20 paired draws,
+  10 methods, confidence intervals, the measured cost and quality of embedding options, and an
+  abandoned experiment (adaptive coverage weight). `docs/quand-utiliser-valora.md` says when a simpler
+  method is enough.
+- A 9-line self-contained README quickstart, executed by the test suite.
 
 ### Fixed
 
