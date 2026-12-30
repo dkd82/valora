@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
+Not released yet: prepared, not tagged, not published.
+
+### Breaking changes
+
+- **Default embedding model**: `SentenceTransformerEmbedder()` now loads
+  `intfloat/multilingual-e5-base` (multilingual, MIT) instead of `all-MiniLM-L6-v2` (mostly
+  English). Embeddings have 768 dimensions instead of 384 and the first call downloads about
+  1 GB. Keep the old behaviour with `SentenceTransformerEmbedder("all-MiniLM-L6-v2")`. Measured on
+  French and English tuning data in `benchmarks/results_step2/`.
+- **`select()` default `coverage_weight` is 2.0** (was 1.0), now identical to the pipeline and the
+  platform. Pass `coverage_weight=1.0` to reproduce 0.1.x results from direct calls.
+- **`difficulty()` default `proxy` is `"linear"`** (was `"knn"`), now identical to `ValueEstimator`
+  and the pipeline. Pass `proxy="knn"` to keep the old behaviour.
+- **`ValueSelectionPipeline.run(..., seed_idx=...)` no longer selects seed rows.** Seed examples are
+  already labeled: they are excluded from the candidates and counted as covered. 0.1.x could spend
+  budget on rows that were already labeled. Results and the number of newly selected rows change
+  for pipelines run with a seed. If the seed covers every candidate, a `ValueError` is raised.
+- Serialized pipelines now carry `device` and `prefix` for sentence-transformers embedders. Specs
+  written by 0.1.x load with no prefix, so their embeddings are unchanged.
+
+### Added
+
+- `SentenceTransformerEmbedder(prefix=...)`: text prepended to every sample. `None` (default) uses
+  `"query: "` for E5 models and nothing otherwise.
+- `SeedWarning`: raised as a warning when the labeled seed misses a class or has fewer than 2
+  examples for a class. A seed with a single class is now a clear `ValueError`.
+- Constants `DEFAULT_MODEL_NAME`, `DEFAULT_COVERAGE_WEIGHT`, `DEFAULT_PROXY`, and a test that keeps
+  every default in one place.
+- `benchmarks/tuning_massive.py` and `benchmarks/DATASETS.md`: tuning harness and the rule that
+  tuning datasets are never used for published results.
+
+### Fixed
+
+- `build_embedder` lost the `device` of a `SentenceTransformerEmbedder`, so a pipeline saved for GPU
+  came back on the default device.
+
+### Measured, no change
+
+- Deduplication stays off by default: no gain at thresholds 0.95 and 0.98, a loss at 0.90, even with
+  50% simulated duplicates (`benchmarks/results_step2/README.md`).
+
 ## [0.1.3] - 2026-12-28
 
 ### Added
@@ -19,5 +62,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reproducible selection benchmarks and research notes.
 - Packaging metadata, CI for Python 3.11 to 3.13 on Linux and Windows, and PyPI trusted publishing.
 
-[Unreleased]: https://github.com/dkd82/valora/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/dkd82/valora/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/dkd82/valora/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/dkd82/valora/releases/tag/v0.1.3
