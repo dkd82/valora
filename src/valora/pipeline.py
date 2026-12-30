@@ -37,7 +37,8 @@ from .embed import (
     HashingEmbedder,
     SentenceTransformerEmbedder,
 )
-from .select import resolve_budget, select
+from .select import DEFAULT_COVERAGE_WEIGHT, resolve_budget, select
+from .signals import DEFAULT_PROXY
 from .value import ValueEstimator
 
 __all__ = ["ValueSelectionPipeline", "SelectionResult", "build_embedder"]
@@ -136,7 +137,7 @@ class ValueSelectionPipeline:
     strategy: str = "facility_location"
     dedupe_threshold: float | None = None
     value_weight: float = 1.0
-    coverage_weight: float = 2.0
+    coverage_weight: float = DEFAULT_COVERAGE_WEIGHT
     random_state: int = 0
 
     def run(
@@ -248,7 +249,7 @@ class ValueSelectionPipeline:
             normalize=estimator_cfg.get("normalize", "rank"),
             k=int(estimator_cfg.get("k", 10)),
             n_folds=int(estimator_cfg.get("n_folds", 5)),
-            proxy=estimator_cfg.get("proxy", "linear"),
+            proxy=estimator_cfg.get("proxy", DEFAULT_PROXY),
         )
         if embedder is None:
             embedder = build_embedder(config["embedder"])
@@ -259,6 +260,6 @@ class ValueSelectionPipeline:
             strategy=config.get("strategy", "facility_location"),
             dedupe_threshold=config.get("dedupe_threshold"),
             value_weight=float(config.get("value_weight", 1.0)),
-            coverage_weight=float(config.get("coverage_weight", 2.0)),
+            coverage_weight=float(config.get("coverage_weight", DEFAULT_COVERAGE_WEIGHT)),
             random_state=int(config.get("random_state", 0)),
         )

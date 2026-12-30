@@ -34,7 +34,11 @@ __all__ = [
     "cosine_similarity",
     "SeedWarning",
     "MIN_SEED_PER_CLASS",
+    "DEFAULT_PROXY",
 ]
+
+#: Proxy used everywhere unless told otherwise (difficulty, ValueEstimator, pipelines, platform).
+DEFAULT_PROXY = "linear"
 
 #: Fewer labeled examples than this for a class makes the proxy unreliable for that class.
 MIN_SEED_PER_CLASS = 2
@@ -194,7 +198,7 @@ def difficulty(
     k: int = 10,
     n_folds: int = 5,
     label_mask: np.ndarray | None = None,
-    proxy: str = "knn",
+    proxy: str = DEFAULT_PROXY,
 ) -> np.ndarray:
     """Proxy difficulty of each example, computed without training the target model.
 
@@ -221,7 +225,7 @@ def difficulty(
             It is reduced when the smallest class has fewer examples.
         label_mask: Optional boolean mask selecting rows that receive their
             proxy error in seed mode.
-        proxy: Proxy classifier family, ``"knn"`` or ``"linear"``.
+        proxy: Proxy classifier family, ``"linear"`` (default) or ``"knn"``.
 
     Returns:
         Array shaped ``(n,)`` with values in ``[0, 1]``.
