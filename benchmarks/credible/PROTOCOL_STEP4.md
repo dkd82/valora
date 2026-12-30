@@ -32,3 +32,14 @@ On **garde** l'amélioration seulement si, sur les 5 jeux d'évaluation, par rap
 2. aucun jeu où la différence est significativement négative de plus de −0,005.
 
 Sinon : on **abandonne**, on ne change rien à la bibliothèque, et l'échec est documenté.
+
+## Addendum : résultat du réglage (MASSIVE), avant l'évaluation
+
+AUC moyen sur 10 tirages (fr / en) : poids fixe 2,0 : 0,5668 / 0,6204 ; poids fixe 4,0 : 0,5700 /
+0,6214 ; adaptatif (2, 8) : 0,5713 / 0,6211 ; autres paires adaptatives : au mieux 0,5702 / 0,6195.
+La diversité seule fait 0,5737 / 0,6203. La meilleure paire est **(2, 8)** ; elle dépasse le
+meilleur poids fixe (4,0) de seulement +0,0013 (fr, IC [−0,0017 ; +0,0041]) et −0,0004 (en) :
+**le critère « battre le meilleur poids fixe » est franchi de justesse en moyenne, sans signification
+statistique.** L'évaluation est lancée quand même, parce qu'elle ne coûte que du calcul et que la
+décision finale repose sur les 5 jeux. Paire figée : `(c_lo, c_hi) = (2, 8)`. Données :
+`step4/tuning_massive/`.

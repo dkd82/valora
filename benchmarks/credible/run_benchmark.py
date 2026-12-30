@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import datasets as ds  # noqa: E402
+from adaptive import adaptive_coverage_weight, proxy_reliability  # noqa: E402
 from sklearn.feature_extraction.text import TfidfVectorizer  # noqa: E402
 from sklearn.linear_model import LogisticRegression  # noqa: E402
 from sklearn.metrics import f1_score  # noqa: E402
@@ -112,6 +113,17 @@ def pick(strategy, d, labeled, unlabeled, model, rnd, draw):
                                                    label_coverage="seed_only")
         return np.asarray(select(scores, d.H, BATCH, candidates=unlabeled,
                                  already_selected=labeled, random_state=seed))
+    if strategy.startswith("valora_cov") or strategy.startswith("valora_adapt_"):
+        scores = ValueEstimator().score(d.E, labels=d.y, seed_idx=labeled,
+                                        label_coverage="seed_only")
+        if strategy.startswith("valora_cov"):
+            weight = float(strategy[len("valora_cov"):])
+        else:
+            lo, hi = (float(v) for v in strategy[len("valora_adapt_"):].split("_"))
+            weight = adaptive_coverage_weight(proxy_reliability(d.E, d.y, labeled), lo, hi)
+        return np.asarray(select(scores, d.E, BATCH, candidates=unlabeled,
+                                 coverage_weight=weight, already_selected=labeled,
+                                 random_state=seed))
     if strategy in ("proxy_unc_strong", "proxy_unc_weak"):
         strong = strategy.endswith("strong")
         scores = proxy_scores(d.E if strong else d.H, d.y, labeled, "linear" if strong else "knn")
@@ -122,7 +134,7 @@ def pick(strategy, d, labeled, unlabeled, model, rnd, draw):
 
 
 def run_task(args):
-    name, draw, root, llm_dir, out = args
+    name, draw, root, llm_dir, out, strategies = args
     path = Path(out) / name / f"draw{draw:02d}.json"
     if path.exists():
         return str(path)
@@ -134,7 +146,7 @@ def run_task(args):
                    replace=False)
         for c in np.unique(d.y)])
     curves = {}
-    for strategy in STRATEGIES:
+    for strategy in strategies:
         if strategy.startswith("llm") and strategy not in d.llm:
             continue
         labeled = seed.copy()
@@ -164,9 +176,14 @@ def main():
     ap.add_argument("--draws", type=int, default=20)
     ap.add_argument("--workers", type=int, default=20)
     ap.add_argument("--only", nargs="*", default=None)
+    ap.add_argument("--strategies", nargs="*", default=STRATEGIES)
     args = ap.parse_args()
     names = args.only or ds.NAMES
-    tasks = [(n, r, args.root, args.llm, args.out) for r in range(args.draws) for n in names]
+    tasks = [
+        (n, r, args.root, args.llm, args.out, args.strategies)
+        for r in range(args.draws)
+        for n in names
+    ]
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
         for i, p in enumerate(ex.map(run_task, tasks), 1):
             print(f"[{i}/{len(tasks)}] {p}", flush=True)
