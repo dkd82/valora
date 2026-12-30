@@ -16,4 +16,4 @@ Mesure faite avec le même protocole que `../RESULTS.md` (20 tirages appariés, 
 \* étiquettes nécessaires pour égaler le macro-F1 final de l'aléatoire (~450 étiquettes), sur la courbe moyenne.
 
 Sur les 5 jeux, la **diversité seule** fait mieux que cette configuration de Valora (AUC supérieur de
-0,002 à 0,028) : voir `results/`.
+0,005 à 0,028) : voir `results/`.
