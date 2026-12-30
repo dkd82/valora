@@ -29,7 +29,16 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-__all__ = ["Embedder", "HashingEmbedder", "SentenceTransformerEmbedder"]
+__all__ = [
+    "Embedder",
+    "HashingEmbedder",
+    "SentenceTransformerEmbedder",
+    "DEFAULT_MODEL_NAME",
+]
+
+#: Default sentence-transformers model. Chosen on French and English tuning data (MASSIVE), see
+#: benchmarks/results_step2/README.md. The previous default, all-MiniLM-L6-v2, is English-centric.
+DEFAULT_MODEL_NAME = "intfloat/multilingual-e5-base"
 
 
 class Embedder(ABC):
@@ -168,14 +177,22 @@ class SentenceTransformerEmbedder(Embedder):
     :meth:`embed`. Embeddings are returned as float64 NumPy arrays.
 
     Arguments:
-        model_name: Name or path of a sentence-transformers model.
+        model_name: Name or path of a sentence-transformers model. Defaults to
+            :data:`DEFAULT_MODEL_NAME` (multilingual, MIT license).
         device: Optional device string (for example ``"cpu"`` or ``"cuda"``).
+        prefix: Text prepended to every sample. ``None`` (default) picks the prefix the model
+            expects: ``"query: "`` for E5 models, nothing otherwise. Pass ``""`` to disable it.
 
     Raises:
         ImportError: If sentence-transformers is not installed.
     """
 
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2", device: str | None = None):
+    def __init__(
+        self,
+        model_name: str = DEFAULT_MODEL_NAME,
+        device: str | None = None,
+        prefix: str | None = None,
+    ):
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as exc:  # pragma: no cover - depends on optional extra
@@ -184,6 +201,10 @@ class SentenceTransformerEmbedder(Embedder):
                 "Install with: pip install valora-dc[embed]"
             ) from exc
         self.model_name = model_name
+        self.device = device
+        if prefix is None:
+            prefix = "query: " if "e5" in model_name.lower().split("/")[-1] else ""
+        self.prefix = prefix
         self._model = SentenceTransformer(model_name, device=device)
         self._dim = int(self._model.get_sentence_embedding_dimension())
 
@@ -202,5 +223,7 @@ class SentenceTransformerEmbedder(Embedder):
             A float64 array shaped ``(n_samples, dim)``.
         """
         samples = [samples] if isinstance(samples, str) else list(samples)
+        if self.prefix:
+            samples = [self.prefix + sample for sample in samples]
         vecs = self._model.encode(samples, convert_to_numpy=True, show_progress_bar=False)
         return np.asarray(vecs, dtype=np.float64)
