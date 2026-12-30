@@ -57,6 +57,8 @@ class Data:
         self.xt = vec.transform(test["text"].tolist())
         self.E = np.load(root / f"emb_{name}_pool.npy").astype(np.float64)
         self.H = HashingEmbedder(dim=256).embed_normed(self.texts)
+        small = root / f"emb_{name}_pool_e5small.npy"
+        self.E2 = np.load(small).astype(np.float64) if small.exists() else None
         self.llm = {}
         for shots, key in ((0, "llm_0shot"), (5, "llm_5shot")):
             path = llm_dir / f"{name}__shots{shots}.npy"
@@ -108,6 +110,16 @@ def pick(strategy, d, labeled, unlabeled, model, rnd, draw):
                                         label_coverage="seed_only")
         return np.asarray(select(scores, d.E, BATCH, candidates=unlabeled,
                                  already_selected=labeled, random_state=seed))
+    if strategy == "diversity_hash":
+        # Coverage only, on the platform's hashing embeddings (value_weight = 0 in the platform).
+        return coverage_pick(d.H, unlabeled, labeled, BATCH, seed)
+    if strategy == "valora_e5small":
+        scores = ValueEstimator().score(d.E2, labels=d.y, seed_idx=labeled,
+                                        label_coverage="seed_only")
+        return np.asarray(select(scores, d.E2, BATCH, candidates=unlabeled,
+                                 already_selected=labeled, random_state=seed))
+    if strategy == "diversity_e5small":
+        return coverage_pick(d.E2, unlabeled, labeled, BATCH, seed)
     if strategy == "valora_platform":
         # What the web platform runs by default: hashing embeddings (256 d) + linear proxy.
         scores = ValueEstimator().score(d.H, labels=d.y, seed_idx=labeled,

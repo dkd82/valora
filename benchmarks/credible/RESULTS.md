@@ -81,8 +81,7 @@ d'étiquettes pour égaler le F1 final de l'aléatoire) : `report/savings.csv`.
   + k-NN), Valora perd entre 0,005 et 0,035 d'AUC par rapport au proxy fort, sur les 5 jeux, alors que l'incertitude du proxy
   ne perd rien (elle gagne même, parce que son proxy « fort » linéaire sur embeddings est un
   mauvais sélecteur par incertitude). La comparaison est donc défavorable à l'hypothèse sur les
-  5 jeux, IC exclus. Autre fait : Valora avec proxy faible est **moins bon que la diversité seule
-  sur les 5 jeux** (−0,007 à −0,030) : un mauvais signal de valeur nuit.
+  5 jeux, IC exclus. Précision (étape 6) : le « proxy faible » change à la fois l'embedding (hachage) et le proxy (k-NN) ; à embedding égal (hachage), Valora fait mieux que la diversité seule (+0,001 à +0,009), donc la perte vient surtout de l'embedding.
   Ce qui reste vrai : le proxy faible reste au-dessus de l'aléatoire sur 4 jeux sur 5 (grâce au terme de couverture).
 
 ## Ce qui bat quoi, sans enjoliver
@@ -109,8 +108,8 @@ d'étiquettes pour égaler le F1 final de l'aléatoire) : `report/savings.csv`.
   de Valora peut changer avec un modèle cible neuronal ou un autre budget.
 - Les résultats ne portent que sur ces 5 jeux de classification de textes courts ; deux regroupements d'étiquettes faits par l'auteur.
 - La plateforme web n'utilise que l'embedding par hachage : ces résultats concernent la
-  **bibliothèque** avec `multilingual-e5-base`, pas le site. Le proxy « faible » ci-dessus est le
-  plus proche de ce que fait la plateforme, et il est moins bon que la diversité seule.
+  **bibliothèque** avec `multilingual-e5-base`, pas le site. Sa configuration réelle a été mesurée
+  séparément (`platform_config/`, `platform_config/OPTIONS.md`) : gain net face au hasard sur 3 jeux sur 5.
 - Le calcul du LLM a d'abord calé en mémoire (AlloProf, 5 exemples) ; relancé avec `logits_to_keep=1`
   (même résultat mathématique, les 6 fichiers déjà produits ont été conservés).
 - Bitext est très gabarié (37 % de quasi-doublons) : il sert de cas « doublons », mais
