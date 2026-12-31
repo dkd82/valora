@@ -38,6 +38,7 @@ def table(frame, metric, mode, rate, methods=ORDER):
 
 
 md = ["# « Vérifier » : résultats (protocole `PROTOCOL.md`)", "",
+      "> **Bilan : le critère fixé à l'avance n'est pas atteint. Décision du mainteneur : « Vérifier » n'est ni mis en avant ni construit. Étude conservée avec son échec.**", "",
       "Tous les nombres sont en % ; « ± » est la demi-largeur de l'intervalle à 95 % (Student, 20 tirages appariés). "
       "Les erreurs sont **simulées** (voir limites). Données brutes : `raw_publication.csv`, résumés : `summary_publication.csv`, "
       "`paired_differences_publication.csv`. Méthode de Valora choisie sur MASSIVE : `" + sel + "` (voir `SELECTION.md`).", ""]
@@ -92,8 +93,11 @@ md += ["## Limites", "",
        "- **Erreurs d'origine non comptées.** Les jeux contiennent déjà des étiquettes discutables (surtout tweets_fr, sentiment subjectif). Elles prennent des places de relecture sans compter comme erreurs retrouvées, ce qui abaisse tous les rappels de ce jeu.",
        "- **Intervalles étroits.** Ils ne couvrent que le hasard des erreurs tirées sur un échantillon et des embeddings fixes (3 000 textes au plus par jeu, 1 839 et 1 790 pour les deux jeux français), pas la variation entre échantillons.",
        "- **LLM local faible, à lire avec prudence.** Qwen3-4B-Instruct-2507, sans exemples, avec les noms de classes seuls ; la précision zéro-coup sur les étiquettes d'origine est : " + ", ".join(zs) + ". Les regroupements de CLINC150 et BANKING77 sont faits à la main pour le benchmark « Choisir » : le LLM ne peut pas les deviner. Un modèle plus gros ou des exemples changeraient sans doute le résultat.",
+       "- **Écart avec l'essai rapide du mainteneur (cause probable, non rejouée).** Cet essai (3 tirages) donnait sur BANKING77 et CLINC150 des rappels bien plus bas (difficulty 72 et 84 %, label_noise 59 et 61 %, Cleanlab 77 et 82 %) que ceux de ce tableau (label_noise 98 et 100 %). Le code confirme que le benchmark regroupe BANKING77 en 7 équipes et CLINC150 en 8 domaines (`benchmarks/credible/datasets.py`, `BANKING_TEAMS` et `CLINC_DOMAINS`) : avec 7 et 8 grandes classes, une erreur entre classes voisines est plus facile à voir qu'entre deux des 77 ou 150 intentions d'origine, qui sont très proches. Le script de l'essai n'est pas dans le dépôt : cette explication est une hypothèse, on ne l'a pas vérifiée en rejouant l'étude sur les classes d'origine. Les rappels de BANKING77, CLINC150 et bitext (95 à 100 %) ne sont donc pas représentatifs d'une tâche à nombreuses classes fines.",
+       "- **« Plus fiable que Cleanlab » n'est pas démontré.** L'avantage sur Cleanlab ne tient que sur un jeu, alloprof_fr, et il vient en partie d'un Cleanlab alimenté par une régression logistique mal ajustée (contrôle exploratoire ci-dessus : l'écart passe de +26 à +17 points avec une régression standardisée). Sur l'autre jeu français, tweets_fr, Valora est derrière. Sur les trois jeux anglais, il n'y a pas de différence nette.",
        "- **Classes voisines définies par TF-IDF**, donc indépendamment des embeddings comparés, mais ce n'est qu'une des façons de simuler des confusions.",
        "- Cleanlab 2.9.0, licence Apache-2.0 (paquet PyPI et dépôt GitHub). Utilisé seulement dans ce dossier.",
+       "- **Condition pour rouvrir le sujet.** Un client fournit de vrais textes classés par thème et accepte d'en relire un échantillon : c'est la seule façon de mesurer sur de vraies erreurs.",
        "- Le choix de la méthode sur MASSIVE a retenu `" + sel + "` à 0,5 point de `valora_full` ; les deux sont rapportées.", ""]
 (R / "RESULTS.md").write_text("\n".join(md) + "\n")
 print("ok")
