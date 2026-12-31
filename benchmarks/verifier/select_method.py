@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Choose the Valora method on MASSIVE (protocol, section 7) and write selection.json/SELECTION.md.
 
     python select_method.py --raw results/raw_tuning.csv --out results

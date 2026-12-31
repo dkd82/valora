@@ -78,3 +78,14 @@ def test_methods_find_planted_errors_on_separable_data():
     scores["cleanlab"] = vl.cleanlab_scores(P, classes, noisy)
     for name in ("label_noise", "difficulty", "cleanlab"):
         assert vl.recall_at(vl.ranking(scores[name], order_tb), err, 0.10) >= 0.8, name
+
+
+def test_valora_full_equals_the_library_score():
+    from valora import ValueEstimator
+
+    rng = np.random.default_rng(2)
+    X = rng.normal(size=(90, 8))
+    X /= np.linalg.norm(X, axis=1, keepdims=True)
+    y = np.array(["x", "y", "z"] * 30)
+    ours = vl.valora_scores(X, y)["valora_full"]
+    assert np.allclose(ours, ValueEstimator().score(X, labels=y))
