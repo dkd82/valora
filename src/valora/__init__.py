@@ -16,7 +16,8 @@ Modules:
         single value score.
     select:
         Budgeted selection strategies (``facility_location``, ``value``,
-        ``random``) with memory-bounded streaming.
+        ``random``) with memory-bounded streaming, and the opt-in
+        ``select_uncertainty_diversity`` (uncertainty then diversity).
     dedupe:
         Value-aware semantic deduplication by cosine similarity threshold.
     pipeline:
@@ -39,7 +40,7 @@ from __future__ import annotations
 from .dedupe import dedupe
 from .embed import DEFAULT_MODEL_NAME, Embedder, HashingEmbedder, SentenceTransformerEmbedder
 from .pipeline import SelectionResult, ValueSelectionPipeline, build_embedder
-from .select import resolve_budget, select
+from .select import resolve_budget, select, select_uncertainty_diversity
 from .signals import SeedWarning, difficulty, label_noise, representativeness
 from .value import DEFAULT_WEIGHTS, ValueEstimator
 
@@ -56,6 +57,7 @@ __all__ = [
     "SelectionResult",
     "build_embedder",
     "select",
+    "select_uncertainty_diversity",
     "resolve_budget",
     "dedupe",
     "representativeness",
