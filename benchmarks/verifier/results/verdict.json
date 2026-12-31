@@ -1,0 +1,26 @@
+{
+  "selected_method": "blend_w75",
+  "criterion_met": false,
+  "french_datasets": [
+    {
+      "dataset": "tweets_fr",
+      "valora_r10": 0.47554347826086946,
+      "valora_lo": 0.4546745632451718,
+      "valora_hi": 0.4964123932765671,
+      "cleanlab_r10": 0.5744565217391304,
+      "gap_vs_cleanlab": 0.09891304347826096,
+      "cond_recall_ge_60": false,
+      "cond_gap_le_5": false
+    },
+    {
+      "dataset": "alloprof_fr",
+      "valora_r10": 0.8172222222222223,
+      "valora_lo": 0.8009103937270209,
+      "valora_hi": 0.8335340507174237,
+      "cleanlab_r10": 0.5611111111111111,
+      "gap_vs_cleanlab": -0.2561111111111112,
+      "cond_recall_ge_60": true,
+      "cond_gap_le_5": true
+    }
+  ]
+}
