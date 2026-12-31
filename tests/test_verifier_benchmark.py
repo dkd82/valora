@@ -64,6 +64,7 @@ def test_ranking_ties_use_the_tiebreak():
 
 
 def test_methods_find_planted_errors_on_separable_data():
+    pytest.importorskip("cleanlab")  # benchmark-only dependency, not installed by CI
     rng = np.random.default_rng(0)
     centers = rng.normal(size=(3, 16)) * 4
     y = np.repeat(np.arange(3), 80)
