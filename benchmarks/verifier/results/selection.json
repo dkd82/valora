@@ -1,0 +1,10 @@
+{
+  "selected": "blend_w75",
+  "criterion": "R@10, neighbor errors 5%, MASSIVE fr+en average",
+  "best_score": 0.8163,
+  "within_tolerance": [
+    "blend_w75",
+    "valora_full"
+  ],
+  "tolerance": 0.01
+}
