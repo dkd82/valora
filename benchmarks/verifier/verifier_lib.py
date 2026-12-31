@@ -19,7 +19,7 @@ from sklearn.model_selection import StratifiedKFold
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from valora import ValueEstimator  # noqa: E402
-from valora.signals import difficulty, label_noise  # noqa: E402
+from valora.signals import label_noise  # noqa: E402
 
 RATES = (0.02, 0.05, 0.10)
 MODES = ("uniform", "neighbor")
@@ -117,11 +117,18 @@ def blend_scores(diff: np.ndarray, noise: np.ndarray, w: float) -> np.ndarray:
 
 
 def valora_scores(X: np.ndarray, labels: np.ndarray, with_variants: bool = False) -> dict:
-    """The Valora candidates of the protocol (sections 4 and 7)."""
-    out = {}
-    out["label_noise"] = label_noise(X, labels, k=10)
-    out["difficulty"] = difficulty(X, labels=labels)
-    out["valora_full"] = ValueEstimator().score(X, labels=labels)
+    """The Valora candidates of the protocol (sections 4 and 7).
+
+    The signals are computed once and recombined with exactly what ``ValueEstimator.score`` does
+    (checked against it in the tests), instead of recomputing them for ``valora_full``.
+    """
+    est = ValueEstimator()
+    raw = est.compute_signals(X, labels=labels)
+    total = sum(est.weights.get(k, 0.0) for k in raw)
+    full = np.zeros(len(X))
+    for name, sig in raw.items():
+        full += est.weights.get(name, 0.0) / total * est._normalize(sig)
+    out = {"label_noise": raw["label_noise"], "difficulty": raw["difficulty"], "valora_full": full}
     if with_variants:
         for k in (5, 20):
             out[f"label_noise_k{k}"] = label_noise(X, labels, k=k)
