@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `select_uncertainty_diversity(proba, X, budget, ...)`: opt-in "uncertainty then diversity" selection
+  (`mix_unc_div` of `benchmarks/credible`). No default changes.
+
+### Documentation
+
+- README: removed the "Robustness is the point" finding (lowest variance, top two), which
+  `benchmarks/credible/RESULTS.md` does not support.
+
 ## [0.2.0] - 2026-12-30
 
 ### Breaking changes
