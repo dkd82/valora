@@ -95,6 +95,23 @@ keep = dedupe(X, threshold=0.98, scores=scores)
 batch = select(scores, X, budget=0.05, strategy="facility_location", candidates=keep)
 ```
 
+### Uncertainty first, then diversity (opt-in)
+
+If you already train a model on a few labels, `select_uncertainty_diversity` keeps the examples on
+which that model is most uncertain, then picks a diverse batch among them. It is the
+`mix_unc_div` strategy of the credible benchmark; nothing else in valora calls it and the defaults
+are unchanged.
+
+```python
+from valora import select_uncertainty_diversity
+
+proba = model.predict_proba(X_features)            # shape (n, n_classes), aligned with X
+batch = select_uncertainty_diversity(proba, X, budget=50, already_selected=labeled_idx)
+```
+
+Its measured results, including where it brings nothing (French tweets), are in
+[`benchmarks/credible/RESULTS.md`](benchmarks/credible/RESULTS.md).
+
 ## Does it work? (reproducible)
 
 ```bash
@@ -134,10 +151,7 @@ and, in French, [when to use Valora and when not to](docs/quand-utiliser-valora.
 **Findings** (documented in `research/`):
 
 1. Value-based selection beats random in both regimes (the core claim), with an 80% win rate.
-2. **Robustness is the point.** Single-signal strategies swing from best to worst as the proxy
-   quality changes (`uncertainty`: 0.9822 → 0.8942). valora stays in the top two and has the
-   *lowest variance of any strategy in both regimes* (`0.0055`, `0.0039`).
-3. `representativeness` (density) **anti-correlates** with true example value on duplicate-heavy
+2. `representativeness` (density) **anti-correlates** with true example value on duplicate-heavy
    pools (Spearman −0.18, see `benchmarks/derisk_proxy.py`): it rewards the easy redundant cluster.
    Its default weight is therefore small, and it remains a tunable signal.
 

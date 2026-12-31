@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+No breaking change: every default of 0.2.0 is kept.
+
+### Added
+
+- `select_uncertainty_diversity(proba, X, budget, ...)`: opt-in "uncertainty then diversity" selection
+  (`mix_unc_div` of `benchmarks/credible`). No default changes.
+
+### Documentation
+
+- `benchmarks/verifier/`: study of label-error detection ("Vérifier"), with its protocol written
+  before the results. **Negative result**: the pre-registered criterion is not met, so no such
+  feature ships. See `benchmarks/verifier/results/RESULTS.md`.
+- README: removed the "Robustness is the point" finding (lowest variance, top two), which
+  `benchmarks/credible/RESULTS.md` does not support.
+
 ## [0.2.0] - 2026-12-30
 
 ### Breaking changes

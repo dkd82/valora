@@ -27,7 +27,12 @@ import numpy as np
 
 from .signals import cosine_similarity
 
-__all__ = ["select", "DEFAULT_MEMORY_ELEMS", "DEFAULT_COVERAGE_WEIGHT"]
+__all__ = [
+    "select",
+    "select_uncertainty_diversity",
+    "DEFAULT_MEMORY_ELEMS",
+    "DEFAULT_COVERAGE_WEIGHT",
+]
 
 DEFAULT_MEMORY_ELEMS = 50_000_000  # ~200 MB in float32
 DEFAULT_COVERAGE_WEIGHT = 2.0
@@ -212,3 +217,87 @@ def similarity_matrix(X: np.ndarray) -> np.ndarray:
         Dense ``(n, n)`` cosine similarity matrix.
     """
     return cosine_similarity(X, X)
+
+
+def select_uncertainty_diversity(
+    proba: np.ndarray,
+    X: np.ndarray,
+    budget: int | float,
+    pool_factor: int = 5,
+    candidates: np.ndarray | None = None,
+    already_selected: np.ndarray | None = None,
+    memory_elems: int = DEFAULT_MEMORY_ELEMS,
+    random_state: int = 0,
+) -> list[int]:
+    """Uncertainty first, then diversity: the ``mix_unc_div`` strategy of the credible benchmark.
+
+    Keep the ``pool_factor * budget`` candidates on which *your* model is the most uncertain
+    (entropy of its predicted class probabilities), then pick ``budget`` of them that cover the
+    embedding space best (facility location, coverage only), relative to the examples already
+    selected. Unlike :func:`select`, the uncertainty comes from the model you are training, so
+    it needs a model already fitted on a few labels; it is not a proxy score.
+
+    This is an explicit, opt-in strategy: nothing else in valora calls it, and the defaults of
+    :func:`select`, :class:`~valora.ValueEstimator` and the pipeline are unchanged. Measured
+    results are in ``benchmarks/credible/RESULTS.md`` (strategy ``mix_unc_div``); read the
+    limits there before relying on it.
+
+    Arguments:
+        proba: Predicted class probabilities shaped ``(n, n_classes)``, aligned with the rows of
+            ``X`` (for example ``model.predict_proba`` on the whole pool). Only the rows of the
+            candidates are used.
+        X: Embedding matrix shaped ``(n, d)`` used for the diversity step.
+        budget: Fraction in ``[0, 1]`` or absolute count (see :func:`resolve_budget`), of the
+            number of candidates.
+        pool_factor: Size of the uncertain shortlist, as a multiple of the batch size
+            (default 5, the value measured in the benchmark).
+        candidates: Optional indices allowed to be selected. Defaults to every row that is not in
+            ``already_selected``.
+        already_selected: Indices already labeled (or chosen): never selected again, and counted
+            as covered in the diversity step.
+        memory_elems: Memory budget of the diversity step, as in :func:`select`.
+        random_state: Passed to :func:`select`.
+
+    Returns:
+        List of selected row indices.
+
+    Raises:
+        ValueError: If shapes disagree, ``pool_factor`` is below 1, or no candidate is left.
+    """
+    proba = np.asarray(proba, dtype=np.float64)
+    X = np.asarray(X, dtype=np.float64)
+    n = X.shape[0]
+    if proba.ndim != 2 or proba.shape[0] != n:
+        raise ValueError("proba must be shaped (n, n_classes), aligned with X")
+    if pool_factor < 1:
+        raise ValueError("pool_factor must be at least 1")
+    done = np.zeros(n, dtype=bool)
+    if already_selected is not None:
+        done[np.asarray(already_selected, dtype=int)] = True
+    if candidates is None:
+        allowed = ~done
+    else:
+        allowed = np.zeros(n, dtype=bool)
+        allowed[np.asarray(candidates, dtype=int)] = True
+        allowed &= ~done
+    pool = np.flatnonzero(allowed)
+    if len(pool) == 0:
+        raise ValueError("no candidate examples to select from")
+    b = resolve_budget(budget, len(pool))
+    if b == 0:
+        return []
+    p = np.clip(proba[pool], 1e-12, 1.0)
+    entropy = -(p * np.log(p)).sum(axis=1)
+    shortlist = pool[np.argsort(-entropy, kind="stable")[: pool_factor * b]]
+    return select(
+        np.zeros(n),
+        X,
+        b,
+        strategy="facility_location",
+        value_weight=0.0,
+        coverage_weight=1.0,
+        candidates=shortlist,
+        already_selected=already_selected,
+        memory_elems=memory_elems,
+        random_state=random_state,
+    )
