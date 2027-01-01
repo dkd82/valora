@@ -43,3 +43,7 @@ benchmarks/results_knn/*.png
 *.db
 *.sqlite3
 *.log
+
+# Benchmark datasets and embeddings are downloaded locally, never committed
+data/
+benchmarks/**/data/
